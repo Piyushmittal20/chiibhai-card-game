@@ -3,11 +3,14 @@
 from __future__ import annotations
 
 from contextlib import asynccontextmanager
+from pathlib import Path
 from typing import AsyncGenerator
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import HTMLResponse
+from fastapi.responses import FileResponse, HTMLResponse
+
+STATIC_INDEX = Path(__file__).resolve().parent / "static" / "index.html"
 
 from app.api.routes import auth, games, rooms, stats, teams, users, ws
 from app.core.config import get_settings
@@ -62,8 +65,14 @@ app.include_router(stats.router, prefix=prefix)
 app.include_router(ws.router)
 
 
-@app.get("/", tags=["Health"])
-def root() -> dict:
+@app.get("/", response_class=HTMLResponse, tags=["Web App"], include_in_schema=False)
+@app.get("/play", response_class=HTMLResponse, tags=["Web App"], include_in_schema=False)
+def web_app() -> FileResponse:
+    return FileResponse(STATIC_INDEX, media_type="text/html")
+
+
+@app.get("/api/status", tags=["Health"])
+def api_status() -> dict:
     return {
         "service": settings.app_name,
         "brand": "CHII BHAI",

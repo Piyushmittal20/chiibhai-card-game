@@ -1,0 +1,1088 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>CHII BHAI — Court Piece Multiplayer</title>
+  <meta name="theme-color" content="#062A22" />
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
+  <style>
+    :root {
+      --deep-green: #0B392D;
+      --dark-green: #062A22;
+      --felt: #13503F;
+      --gold: #E4BD70;
+      --gold-dark: #B98E3E;
+      --off-white: #FFF9ED;
+      --card-red: #D94A4A;
+      --text: #FFFFFF;
+      --muted: #B8CFC6;
+      --team-a: #4BA3E3;
+      --team-b: #E88D4F;
+      --ok: #49C781;
+      --locked: #D9534F;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0; padding: 0; min-height: 100%;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: radial-gradient(circle at center, var(--felt) 0%, var(--deep-green) 55%, var(--dark-green) 100%);
+      color: var(--text);
+    }
+    button { font-family: inherit; cursor: pointer; border: none; outline: none; transition: transform .12s, opacity .15s; }
+    button:active:not(:disabled) { transform: scale(0.97); }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    input, select { font-family: inherit; }
+
+    .app { max-width: 960px; margin: 0 auto; min-height: 100vh; display: flex; flex-direction: column; padding: 12px; }
+    .hidden { display: none !important; }
+
+    /* Brand & Buttons */
+    .logo-wrap { text-align: center; padding: 16px 0; }
+    .logo-circle {
+      width: 78px; height: 78px; margin: 0 auto 12px;
+      border-radius: 50%; border: 3px solid var(--gold);
+      background: var(--dark-green); display: flex; align-items: center; justify-content: center;
+      font-size: 40px; color: var(--gold); box-shadow: 0 8px 24px rgba(0,0,0,0.45);
+    }
+    .brand { font-family: Georgia, serif; font-size: 30px; letter-spacing: 3px; color: var(--gold); margin: 0; font-weight: 700; }
+    .tagline { font-size: 11px; letter-spacing: 2px; color: var(--muted); text-transform: uppercase; margin-top: 4px; }
+
+    .btn-gold {
+      background: linear-gradient(180deg, var(--gold), var(--gold-dark));
+      color: var(--dark-green); font-weight: 800; padding: 13px 18px; border-radius: 13px;
+      font-size: 15px; width: 100%; box-shadow: 0 4px 14px rgba(0,0,0,0.3);
+    }
+    .btn-outline {
+      background: rgba(6,42,34,0.65); color: var(--off-white); border: 1.5px solid var(--gold);
+      font-weight: 700; padding: 12px 16px; border-radius: 13px; font-size: 14px; width: 100%;
+    }
+    .btn-red {
+      background: var(--card-red); color: #fff; font-weight: 700; padding: 12px 16px;
+      border-radius: 13px; font-size: 14px; width: 100%;
+    }
+    .btn-sm { padding: 7px 12px; font-size: 12px; border-radius: 10px; width: auto; }
+    .row { display: flex; gap: 10px; align-items: center; }
+    .row > * { flex: 1; }
+    .card-panel {
+      background: rgba(6,42,34,0.82); border: 1.5px solid rgba(228,189,112,0.38);
+      border-radius: 18px; padding: 16px; margin-bottom: 12px;
+      box-shadow: 0 6px 20px rgba(0,0,0,0.28);
+    }
+    .topbar {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 10px; padding: 6px 2px 12px;
+    }
+    .topbar h2 { margin: 0; font-size: 18px; color: var(--off-white); }
+    .back-btn {
+      background: rgba(6,42,34,0.7); color: var(--gold); border: 1px solid rgba(228,189,112,0.4);
+      border-radius: 10px; padding: 7px 12px; font-weight: 700; font-size: 13px;
+    }
+    .badge {
+      display: inline-flex; align-items: center; gap: 4px;
+      padding: 4px 10px; border-radius: 999px; font-size: 11px; font-weight: 800; letter-spacing: 0.4px;
+    }
+    .badge-locked { background: var(--locked); color: #fff; }
+    .badge-ok { background: rgba(73,199,129,0.2); border: 1px solid var(--ok); color: var(--ok); }
+    .badge-a { background: rgba(75,163,227,0.2); border: 1px solid var(--team-a); color: var(--team-a); }
+    .badge-b { background: rgba(232,141,79,0.2); border: 1px solid var(--team-b); color: var(--team-b); }
+
+    .toast {
+      position: fixed; top: 14px; left: 50%; transform: translateX(-50%);
+      background: rgba(6,42,34,0.96); border: 1.5px solid var(--gold); color: var(--off-white);
+      padding: 10px 18px; border-radius: 12px; z-index: 999; font-size: 13px; font-weight: 600;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.45); max-width: 92vw; text-align: center;
+    }
+    .toast.err { background: #6b1d1d; border-color: #ff9c9c; }
+
+    /* Stats & Lists */
+    .stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 12px; }
+    .stat-box { background: rgba(6,42,34,0.75); border: 1px solid rgba(228,189,112,0.28); border-radius: 12px; padding: 10px 6px; text-align: center; }
+    .stat-val { font-size: 19px; font-weight: 800; color: var(--gold); }
+    .stat-lbl { font-size: 10px; color: var(--muted); }
+    .menu-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .menu-tile {
+      background: rgba(6,42,34,0.78); border: 1px solid rgba(228,189,112,0.32);
+      border-radius: 15px; padding: 16px; text-align: left; color: var(--off-white);
+    }
+    .menu-tile .icon { font-size: 22px; margin-bottom: 6px; }
+    .menu-tile .lbl { font-size: 14px; font-weight: 700; }
+
+    /* Lobby Teams */
+    .team-card { border-radius: 16px; padding: 14px; margin-bottom: 12px; background: rgba(6,42,34,0.8); }
+    .team-card.team-a { border: 1.5px solid var(--team-a); }
+    .team-card.team-b { border: 1.5px solid var(--team-b); }
+    .seat-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 10px 12px; border-radius: 12px; background: rgba(11,57,45,0.65); margin-top: 8px;
+    }
+    .seat-empty { border: 1px dashed rgba(228,189,112,0.4); justify-content: center; color: var(--muted); cursor: pointer; font-size: 13px; }
+    .avatar {
+      width: 36px; height: 36px; border-radius: 50%; background: var(--dark-green);
+      display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 13px;
+      border: 2px solid var(--gold); flex-shrink: 0; overflow: hidden;
+    }
+    .avatar img { width: 100%; height: 100%; object-fit: cover; }
+
+    /* Game Table */
+    .table-wrap { flex: 1; display: flex; flex-direction: column; justify-content: space-between; gap: 8px; min-height: 76vh; }
+    .table-bar {
+      display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px;
+      background: rgba(6,42,34,0.9); border: 1px solid rgba(228,189,112,0.35);
+      border-radius: 14px; padding: 8px 10px;
+    }
+    .trump-pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      border: 1.5px solid var(--gold); background: var(--dark-green);
+      padding: 4px 10px; border-radius: 999px; font-size: 11px; font-weight: 800;
+    }
+    .trump-sym {
+      display: inline-flex; align-items: center; justify-content: center;
+      width: 22px; height: 22px; border-radius: 6px; background: var(--off-white); font-size: 15px;
+    }
+    .arena {
+      position: relative; flex: 1; min-height: 310px;
+      border-radius: 26px; border: 2px solid rgba(228,189,112,0.35);
+      background: radial-gradient(circle, #18644f 0%, var(--deep-green) 65%, #072d24 100%);
+      box-shadow: inset 0 0 40px rgba(0,0,0,0.45);
+      display: flex; align-items: center; justify-content: center; padding: 8px;
+    }
+    .seat-badge {
+      position: absolute; background: rgba(6,42,34,0.88);
+      border: 1.5px solid rgba(228,189,112,0.35); border-radius: 12px;
+      padding: 5px 8px; display: flex; align-items: center; gap: 6px; font-size: 11px; max-width: 155px;
+    }
+    .seat-badge.turn { border-color: var(--gold); box-shadow: 0 0 14px rgba(228,189,112,0.55); background: var(--felt); }
+    .seat-top { top: 8px; left: 50%; transform: translateX(-50%); }
+    .seat-left { left: 6px; top: 50%; transform: translateY(-50%); }
+    .seat-right { right: 6px; top: 50%; transform: translateY(-50%); }
+    .mini-back {
+      background: var(--dark-green); border: 1px solid var(--gold); color: var(--gold);
+      border-radius: 5px; width: 22px; height: 30px; display: flex; align-items: center; justify-content: center;
+      font-weight: 800; font-size: 11px; flex-shrink: 0;
+    }
+    .trick-center {
+      position: relative; width: 196px; height: 156px; border-radius: 22px;
+      border: 1.5px dashed rgba(228,189,112,0.3); background: rgba(6,42,34,0.38);
+      display: flex; align-items: center; justify-content: center; text-align: center;
+    }
+    .trick-slot { position: absolute; }
+    .slot-0 { bottom: 4px; left: 50%; transform: translateX(-50%); }
+    .slot-1 { left: 4px; top: 50%; transform: translateY(-50%); }
+    .slot-2 { top: 4px; left: 50%; transform: translateX(-50%); }
+    .slot-3 { right: 4px; top: 50%; transform: translateY(-50%); }
+
+    /* Playing Cards */
+    .pcard {
+      width: 58px; height: 84px; border-radius: 8px;
+      background: var(--off-white); border: 1.5px solid #d4cab4;
+      color: #18221F; padding: 4px; position: relative;
+      display: inline-flex; flex-direction: column; justify-content: space-between;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.4); user-select: none; flex-shrink: 0;
+      transition: transform .15s, opacity .15s, box-shadow .15s;
+    }
+    .pcard.mini { width: 46px; height: 66px; padding: 3px; }
+    .pcard.red { color: var(--card-red); }
+    .pcard.trump { border-color: var(--gold); }
+    .pcard.legal { cursor: pointer; box-shadow: 0 6px 14px rgba(228,189,112,0.35); }
+    .pcard.legal:hover { transform: translateY(-10px); }
+    .pcard.illegal { opacity: 0.42; filter: grayscale(0.35); }
+    .pcard .crank { font-size: 13px; font-weight: 900; line-height: 1; }
+    .pcard .csym-big { font-size: 24px; text-align: center; line-height: 1; }
+    .pcard.mini .csym-big { font-size: 18px; }
+    .pcard .csym-sm { font-size: 11px; line-height: 1; text-align: right; }
+
+    .hand-row {
+      display: flex; align-items: flex-end; overflow-x: auto; padding: 14px 8px 8px;
+      background: rgba(6,42,34,0.78); border-radius: 14px; border: 1px solid rgba(228,189,112,0.28);
+      min-height: 112px;
+    }
+    .hand-row .pcard { margin-right: -12px; }
+    .hand-row .pcard:last-child { margin-right: 0; }
+
+    .trump-overlay {
+      position: absolute; z-index: 20; background: rgba(6,42,34,0.97);
+      border: 2px solid var(--gold); border-radius: 20px; padding: 18px;
+      text-align: center; box-shadow: 0 12px 32px rgba(0,0,0,0.65); max-width: 92%;
+    }
+    .suit-btn {
+      width: 54px; height: 54px; border-radius: 12px; font-size: 28px; font-weight: 700;
+      background: var(--off-white); border: 2px solid var(--gold);
+    }
+    .suit-btn:disabled { background: rgba(6,42,34,0.5); border-color: rgba(255,255,255,0.15); color: #556; }
+    .floating-bubble {
+      position: absolute; top: 52px; right: 10px; z-index: 15;
+      background: rgba(6,42,34,0.94); border: 1.5px solid var(--gold);
+      border-radius: 12px; padding: 6px 12px; font-size: 13px; color: var(--off-white);
+    }
+    .react-bar { display: flex; gap: 6px; overflow-x: auto; align-items: center; padding: 4px 0; }
+    .chip {
+      background: rgba(6,42,34,0.75); border: 1px solid rgba(228,189,112,0.35);
+      color: var(--off-white); border-radius: 999px; padding: 5px 10px; font-size: 12px; white-space: nowrap;
+    }
+    .text-input {
+      width: 100%; padding: 13px; border-radius: 12px; border: 1.5px solid rgba(228,189,112,0.45);
+      background: rgba(6,42,34,0.8); color: var(--gold); font-size: 20px;
+      font-weight: 800; letter-spacing: 4px; text-align: center; text-transform: uppercase;
+    }
+    .select-input {
+      width: 100%; padding: 12px; border-radius: 12px; border: 1.5px solid rgba(228,189,112,0.45);
+      background: var(--dark-green); color: var(--off-white); font-size: 14px; font-weight: 600;
+    }
+  </style>
+</head>
+<body>
+  <div id="toast" class="toast hidden"></div>
+  <div class="app">
+
+    <!-- LOGIN SCREEN -->
+    <section id="view-login" class="hidden" style="margin:auto 0; padding:10px 0;">
+      <div class="logo-wrap">
+        <div class="logo-circle">♠</div>
+        <h1 class="brand">CHII BHAI</h1>
+        <div class="tagline">Court Piece • Online Multiplayer</div>
+      </div>
+      <div class="card-panel" style="text-align:center;">
+        <p style="font-size:15px; margin:0 0 8px;"><strong>♠ ♥ ♦ ♣</strong></p>
+        <p style="color:var(--muted); font-size:13px; margin:0 0 18px;">
+          Sign in with your Google account to create a private room, pick your team, and play Court Piece live with friends or AI bots.
+        </p>
+        <div id="google-btn-container" style="display:flex; justify-content:center; min-height:46px;"></div>
+        <p id="google-config-warning" class="hidden" style="color:#ffb3b3; font-size:12px; margin-top:12px;">
+          Google Web Client ID is not yet set on the backend (`GOOGLE_WEB_CLIENT_ID` in Render Environment).
+        </p>
+        <p style="color:var(--muted); font-size:11px; margin:16px 0 0;">
+          Secure Google Sign-In required • No Guest Login • <a href="/privacy" style="color:var(--gold);">Privacy Policy</a>
+        </p>
+      </div>
+    </section>
+
+    <!-- HOME SCREEN -->
+    <section id="view-home" class="hidden">
+      <div class="topbar">
+        <div style="display:flex; align-items:center; gap:10px;">
+          <div class="avatar" style="border-color:var(--gold); font-size:20px; color:var(--gold);">♠</div>
+          <div>
+            <div style="font-family:Georgia,serif; font-weight:700; color:var(--gold); letter-spacing:1.5px; font-size:18px;">CHII BHAI</div>
+            <div style="font-size:11px; color:var(--muted);">Court Piece • Live</div>
+          </div>
+        </div>
+        <button class="back-btn" onclick="openView('profile')" id="home-user-btn">Profile</button>
+      </div>
+
+      <div class="card-panel">
+        <div style="font-size:16px; font-weight:800; color:var(--gold); margin-bottom:6px;">👥 Play with Friends</div>
+        <p style="font-size:13px; color:var(--muted); margin:0 0 12px;">Create a private 4-player room, share the invite link on WhatsApp, choose Team A or Team B, and play live!</p>
+        <div class="row">
+          <button class="btn-gold" onclick="openView('create')">+ Create Room</button>
+          <button class="btn-outline" onclick="openView('join')">Join Room</button>
+        </div>
+      </div>
+
+      <div class="card-panel" style="cursor:pointer;" onclick="openView('practice')">
+        <div style="display:flex; align-items:center; justify-content:space-between;">
+          <div>
+            <div style="font-size:15px; font-weight:800; color:var(--off-white);">🤖 Practice with Bots</div>
+            <div style="font-size:12px; color:var(--muted); margin-top:2px;">Play solo against 3 fair AI bots (Easy • Medium • Hard)</div>
+          </div>
+          <span style="color:var(--gold); font-size:20px;">›</span>
+        </div>
+      </div>
+
+      <div class="stats-grid" id="home-stats">
+        <div class="stat-box"><div class="stat-val" id="hs-games">0</div><div class="stat-lbl">Games</div></div>
+        <div class="stat-box"><div class="stat-val" id="hs-rounds">0</div><div class="stat-lbl">Rounds Won</div></div>
+        <div class="stat-box"><div class="stat-val" id="hs-tricks">0</div><div class="stat-lbl">Tricks</div></div>
+        <div class="stat-box"><div class="stat-val" id="hs-win">0%</div><div class="stat-lbl">Win %</div></div>
+      </div>
+
+      <div class="menu-grid">
+        <button class="menu-tile" onclick="loadLeaderboard(); openView('leaderboard')"><div class="icon">🏆</div><div class="lbl">Leaderboard</div></button>
+        <button class="menu-tile" onclick="loadHistory(); openView('history')"><div class="icon">📜</div><div class="lbl">Match History</div></button>
+        <button class="menu-tile" onclick="openView('profile')"><div class="icon">👤</div><div class="lbl">Profile & Stats</div></button>
+        <button class="menu-tile" onclick="window.open('/docs','_blank')"><div class="icon">📖</div><div class="lbl">API Docs</div></button>
+      </div>
+    </section>
+
+    <!-- CREATE ROOM -->
+    <section id="view-create" class="hidden">
+      <div class="topbar"><button class="back-btn" onclick="openView('home')">← Back</button><h2>Create Private Room</h2><span></span></div>
+      <div class="card-panel">
+        <label style="font-size:13px; color:var(--gold); font-weight:700; display:block; margin-bottom:8px;">Default AI Bot Difficulty</label>
+        <select id="create-bot-diff" class="select-input" style="margin-bottom:14px;">
+          <option value="EASY">EASY — Casual random legal plays</option>
+          <option value="MEDIUM" selected>MEDIUM — Partner & trump aware</option>
+          <option value="HARD">HARD — Card counting & Monte Carlo</option>
+        </select>
+        <button class="btn-gold" onclick="createRoom()">Create Room & Open Lobby</button>
+      </div>
+    </section>
+
+    <!-- JOIN ROOM -->
+    <section id="view-join" class="hidden">
+      <div class="topbar"><button class="back-btn" onclick="openView('home')">← Back</button><h2>Join Room</h2><span></span></div>
+      <div class="card-panel">
+        <label style="font-size:13px; color:var(--gold); font-weight:700; display:block; margin-bottom:8px; text-align:center;">Enter 6-Character Room Code</label>
+        <input id="join-code-input" class="text-input" maxlength="8" placeholder="AB7K2Q" style="margin-bottom:14px;" />
+        <button class="btn-gold" onclick="joinRoom(document.getElementById('join-code-input').value)">Join Room</button>
+      </div>
+    </section>
+
+    <!-- PRACTICE MODE -->
+    <section id="view-practice" class="hidden">
+      <div class="topbar"><button class="back-btn" onclick="openView('home')">← Back</button><h2>Practice with Bots</h2><span></span></div>
+      <div class="card-panel">
+        <p style="font-size:13px; color:var(--muted); margin:0 0 12px;">Uses the exact same server-authoritative Court Piece rules. Bots never see hidden cards.</p>
+        <select id="practice-bot-diff" class="select-input" style="margin-bottom:14px;">
+          <option value="EASY">EASY Bot</option>
+          <option value="MEDIUM" selected>MEDIUM Bot</option>
+          <option value="HARD">HARD Bot</option>
+        </select>
+        <button class="btn-gold" onclick="startPractice()">Start Practice Match</button>
+      </div>
+    </section>
+
+    <!-- LOBBY & TEAM SELECTION -->
+    <section id="view-lobby" class="hidden">
+      <div class="topbar">
+        <button class="back-btn" onclick="leaveRoom()">← Leave</button>
+        <h2>Room Lobby</h2>
+        <button class="back-btn" onclick="refreshRoom()">↻</button>
+      </div>
+      <div class="card-panel">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <div>
+            <div style="font-size:10px; color:var(--muted); letter-spacing:1px;">ROOM CODE</div>
+            <div id="lobby-code" style="font-size:28px; font-weight:900; color:var(--gold); letter-spacing:4px;">------</div>
+          </div>
+          <div id="lobby-status-badge"></div>
+        </div>
+        <div id="lobby-meta" style="font-size:12px; color:var(--muted); margin:4px 0 12px;">Host: —</div>
+        <div class="row">
+          <button class="btn-outline btn-sm" onclick="copyInviteLink()">📋 Copy Invite Link</button>
+          <button class="btn-gold btn-sm" onclick="shareWhatsApp()">💬 Invite on WhatsApp</button>
+        </div>
+      </div>
+
+      <div id="lobby-teams"></div>
+
+      <div class="card-panel">
+        <div class="row" id="lobby-actions"></div>
+      </div>
+    </section>
+
+    <!-- GAME TABLE -->
+    <section id="view-game" class="hidden">
+      <div class="table-wrap">
+        <div class="table-bar">
+          <div style="display:flex; gap:6px; align-items:center;">
+            <button class="back-btn" style="padding:4px 8px;" onclick="leaveRoom()">✕</button>
+            <span class="badge badge-a" id="tb-team-a">A: 0 (R:0)</span>
+            <span class="badge badge-b" id="tb-team-b">B: 0 (R:0)</span>
+          </div>
+          <div class="trump-pill"><span>TRUMP</span><span class="trump-sym" id="tb-trump">–</span></div>
+          <div style="display:flex; gap:6px; align-items:center;">
+            <span class="badge badge-locked" id="tb-locked">🔒 LOCKED</span>
+            <button class="back-btn" style="padding:4px 8px;" onclick="refreshGame()">↻</button>
+          </div>
+        </div>
+
+        <div class="arena">
+          <div id="seat-top" class="seat-badge seat-top"></div>
+          <div id="seat-left" class="seat-badge seat-left"></div>
+          <div id="seat-right" class="seat-badge seat-right"></div>
+
+          <div class="trick-center" id="trick-center"></div>
+
+          <div id="floating-bubble" class="floating-bubble hidden"></div>
+
+          <div id="trump-overlay" class="trump-overlay hidden">
+            <div style="font-size:15px; font-weight:900; color:var(--gold); letter-spacing:1px;">SELECT TRUMP SUIT</div>
+            <div style="font-size:11px; color:var(--muted); margin:4px 0 12px;">Only suits from your initial 5 cards are allowed</div>
+            <div style="display:flex; gap:10px; justify-content:center;" id="trump-buttons"></div>
+          </div>
+        </div>
+
+        <div>
+          <div style="display:flex; justify-content:space-between; align-items:center; padding:2px 4px;">
+            <span id="turn-banner" style="font-size:12px; font-weight:700; color:var(--gold);">Loading...</span>
+            <span id="round-meta" style="font-size:11px; color:var(--muted);">R1 • 13 left</span>
+          </div>
+          <div class="react-bar">
+            <button class="chip" onclick="sendReaction('🔥')">🔥</button>
+            <button class="chip" onclick="sendReaction('👏')">👏</button>
+            <button class="chip" onclick="sendReaction('😂')">😂</button>
+            <button class="chip" onclick="sendReaction('👑')">👑</button>
+            <button class="chip" onclick="sendChat('Nice play!')">Nice play!</button>
+            <button class="chip" onclick="sendChat('Trump time!')">Trump time!</button>
+            <button class="chip" onclick="sendChat('GG!')">GG!</button>
+          </div>
+          <div class="hand-row" id="my-hand"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ROUND RESULT & VOTING -->
+    <section id="view-round-result" class="hidden">
+      <div class="card-panel" style="text-align:center; margin-top:20px;">
+        <div style="font-size:46px;">🏆</div>
+        <div id="rr-title" style="font-size:12px; letter-spacing:2px; color:var(--muted);">ROUND COMPLETE</div>
+        <h2 id="rr-winner" style="font-family:Georgia,serif; font-size:28px; color:var(--gold); margin:6px 0;">TEAM A WINS!</h2>
+        <span class="badge badge-locked">🔒 TEAMS LOCKED</span>
+        <div id="rr-scores" style="text-align:left; margin:16px 0; font-size:14px; line-height:2;"></div>
+        <div id="rr-votes" style="font-size:12px; color:var(--muted); margin-bottom:14px;"></div>
+        <button class="btn-gold" style="margin-bottom:10px;" onclick="castVote('CONTINUE')">▶ CONTINUE GAME (Same Teams)</button>
+        <button class="btn-red" id="rr-end-btn" onclick="confirmEnd()">⏹ END GAME</button>
+      </div>
+    </section>
+
+    <!-- FINAL RESULTS -->
+    <section id="view-final" class="hidden">
+      <div class="card-panel" style="text-align:center; margin-top:20px;">
+        <div style="font-size:52px;">👑</div>
+        <div style="font-size:12px; letter-spacing:2px; color:var(--muted);">FINAL SESSION RESULTS</div>
+        <h2 id="fr-winner" style="font-family:Georgia,serif; font-size:26px; color:var(--gold); margin:6px 0;">CHAMPION!</h2>
+        <span class="badge badge-ok">🔓 TEAMS UNLOCKED</span>
+        <div id="fr-scores" style="text-align:left; margin:16px 0; font-size:14px; line-height:2;"></div>
+        <button class="btn-gold" style="margin-bottom:10px;" onclick="returnToLobby()">Return to Lobby</button>
+        <button class="btn-outline" onclick="openView('home')">Back to Home</button>
+      </div>
+    </section>
+
+    <!-- PROFILE -->
+    <section id="view-profile" class="hidden">
+      <div class="topbar"><button class="back-btn" onclick="openView('home')">← Back</button><h2>Player Profile</h2><span></span></div>
+      <div class="card-panel" style="text-align:center;">
+        <div class="avatar" id="prof-avatar" style="width:72px; height:72px; margin:0 auto 10px; font-size:26px;">P</div>
+        <div id="prof-name" style="font-size:20px; font-weight:800;">Player</div>
+        <div id="prof-email" style="font-size:13px; color:var(--muted); margin-bottom:14px;"></div>
+        <div id="prof-stats" style="text-align:left; font-size:14px; line-height:2;"></div>
+        <button class="btn-red" style="margin-top:16px;" onclick="logout()">Log Out</button>
+      </div>
+    </section>
+
+    <!-- MATCH HISTORY -->
+    <section id="view-history" class="hidden">
+      <div class="topbar"><button class="back-btn" onclick="openView('home')">← Back</button><h2>Match History</h2><span></span></div>
+      <div id="history-list"></div>
+    </section>
+
+    <!-- LEADERBOARD -->
+    <section id="view-leaderboard" class="hidden">
+      <div class="topbar"><button class="back-btn" onclick="openView('home')">← Back</button><h2>Leaderboard</h2><span></span></div>
+      <div id="leaderboard-list"></div>
+    </section>
+
+  </div>
+
+<script>
+const SUIT_SYM = { SPADES: "♠", HEARTS: "♥", DIAMONDS: "♦", CLUBS: "♣" };
+const SUIT_RED = { HEARTS: true, DIAMONDS: true };
+const state = {
+  accessToken: localStorage.getItem("cb_access") || "",
+  refreshToken: localStorage.getItem("cb_refresh") || "",
+  user: JSON.parse(localStorage.getItem("cb_user") || "null"),
+  room: null,
+  game: null,
+  finalSummary: null,
+  ws: null,
+  pendingRoomCode: new URLSearchParams(location.search).get("room") || "",
+  botDiff: "MEDIUM",
+  busyPlay: false,
+};
+
+function toast(msg, isErr = false) {
+  const el = document.getElementById("toast");
+  el.textContent = msg;
+  el.className = "toast" + (isErr ? " err" : "");
+  clearTimeout(window._tt);
+  window._tt = setTimeout(() => el.classList.add("hidden"), 3200);
+}
+
+function openView(name) {
+  document.querySelectorAll("section[id^='view-']").forEach(s => s.classList.add("hidden"));
+  document.getElementById("view-" + name).classList.remove("hidden");
+}
+
+function saveTokens(data) {
+  state.accessToken = data.access_token;
+  state.refreshToken = data.refresh_token;
+  state.user = data.user;
+  localStorage.setItem("cb_access", state.accessToken);
+  localStorage.setItem("cb_refresh", state.refreshToken);
+  localStorage.setItem("cb_user", JSON.stringify(state.user));
+}
+
+function clearTokens() {
+  state.accessToken = ""; state.refreshToken = ""; state.user = null;
+  localStorage.removeItem("cb_access"); localStorage.removeItem("cb_refresh"); localStorage.removeItem("cb_user");
+}
+
+async function api(path, opts = {}, retry = true) {
+  const headers = Object.assign({ "Content-Type": "application/json" }, opts.headers || {});
+  if (state.accessToken && !opts.noAuth) headers["Authorization"] = "Bearer " + state.accessToken;
+  const res = await fetch(path, Object.assign({}, opts, { headers }));
+  if (res.status === 401 && retry && state.refreshToken && !path.includes("/auth/")) {
+    const rr = await fetch("/api/v1/auth/refresh", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ refresh_token: state.refreshToken }),
+    });
+    if (rr.ok) {
+      saveTokens(await rr.json());
+      return api(path, opts, false);
+    } else {
+      clearTokens();
+      showLogin();
+      throw new Error("Session expired. Please sign in again.");
+    }
+  }
+  const text = await res.text();
+  const data = text ? JSON.parse(text) : {};
+  if (!res.ok) throw new Error(data.detail || ("Error " + res.status));
+  return data;
+}
+
+async function initGoogleButton() {
+  try {
+    const cfg = await api("/api/v1/auth/config", { noAuth: true });
+    if (!cfg.configured || !cfg.google_web_client_id) {
+      document.getElementById("google-config-warning").classList.remove("hidden");
+      return;
+    }
+    const waitGsi = setInterval(() => {
+      if (window.google && google.accounts && google.accounts.id) {
+        clearInterval(waitGsi);
+        google.accounts.id.initialize({
+          client_id: cfg.google_web_client_id,
+          callback: handleGoogleCredential,
+        });
+        google.accounts.id.renderButton(document.getElementById("google-btn-container"), {
+          theme: "outline", size: "large", shape: "pill", text: "continue_with", width: 280,
+        });
+      }
+    }, 150);
+  } catch (e) {
+    toast(e.message, true);
+  }
+}
+
+async function handleGoogleCredential(response) {
+  try {
+    const data = await api("/api/v1/auth/google", {
+      method: "POST", noAuth: true,
+      body: JSON.stringify({ id_token: response.credential }),
+    });
+    saveTokens(data);
+    await enterApp();
+  } catch (e) {
+    toast("Login failed: " + e.message, true);
+  }
+}
+
+function showLogin() {
+  openView("login");
+  initGoogleButton();
+}
+
+async function enterApp() {
+  try {
+    const prof = await api("/api/v1/users/me");
+    renderProfile(prof);
+    document.getElementById("home-user-btn").textContent = (prof.display_name || "Profile").split(" ")[0];
+    if (state.pendingRoomCode) {
+      const code = state.pendingRoomCode;
+      state.pendingRoomCode = "";
+      history.replaceState({}, "", location.pathname);
+      await joinRoom(code);
+      return;
+    }
+    openView("home");
+  } catch (e) {
+    clearTokens();
+    showLogin();
+  }
+}
+
+function renderProfile(p) {
+  const st = p.stats || {};
+  document.getElementById("hs-games").textContent = st.games_played || 0;
+  document.getElementById("hs-rounds").textContent = st.rounds_won || 0;
+  document.getElementById("hs-tricks").textContent = st.tricks_won || 0;
+  document.getElementById("hs-win").textContent = Math.round(st.win_percentage || 0) + "%";
+  document.getElementById("prof-name").textContent = p.display_name;
+  document.getElementById("prof-email").textContent = p.email;
+  const av = document.getElementById("prof-avatar");
+  av.innerHTML = p.profile_picture ? `<img src="${p.profile_picture}" alt="" />` : (p.display_name || "P")[0].toUpperCase();
+  document.getElementById("prof-stats").innerHTML = `
+    <div style="display:flex;justify-content:space-between;"><span>Games Played</span><strong>${st.games_played||0}</strong></div>
+    <div style="display:flex;justify-content:space-between;"><span>Games Won</span><strong>${st.games_won||0}</strong></div>
+    <div style="display:flex;justify-content:space-between;"><span>Rounds Won</span><strong>${st.rounds_won||0}</strong></div>
+    <div style="display:flex;justify-content:space-between;"><span>Tricks Won</span><strong>${st.tricks_won||0}</strong></div>
+    <div style="display:flex;justify-content:space-between;"><span>Win %</span><strong style="color:var(--gold);">${st.win_percentage||0}%</strong></div>`;
+}
+
+async function logout() {
+  disconnectWs();
+  try { await api("/api/v1/auth/logout", { method: "POST", body: JSON.stringify({ refresh_token: state.refreshToken }) }); } catch {}
+  clearTokens();
+  showLogin();
+}
+
+/* Rooms & Teams */
+async function createRoom() {
+  try {
+    const diff = document.getElementById("create-bot-diff").value;
+    state.botDiff = diff;
+    state.room = await api("/api/v1/rooms", { method: "POST", body: JSON.stringify({ bot_difficulty: diff }) });
+    connectWs(state.room.room_code);
+    renderLobby();
+    openView("lobby");
+  } catch (e) { toast(e.message, true); }
+}
+
+async function startPractice() {
+  try {
+    const diff = document.getElementById("practice-bot-diff").value;
+    state.room = await api("/api/v1/rooms/practice", { method: "POST", body: JSON.stringify({ bot_difficulty: diff }) });
+    connectWs(state.room.room_code);
+    const res = await api(`/api/v1/rooms/${state.room.room_code}/start`, { method: "POST" });
+    state.game = res.game_state;
+    renderGame();
+    openView("game");
+  } catch (e) { toast(e.message, true); }
+}
+
+async function joinRoom(rawCode) {
+  const code = (rawCode || "").trim().toUpperCase();
+  if (code.length < 4) return toast("Enter a valid room code", true);
+  try {
+    state.room = await api(`/api/v1/rooms/${code}/join`, { method: "POST" });
+    connectWs(state.room.room_code);
+    if (state.room.status === "PLAYING") {
+      await refreshGame();
+      openView("game");
+    } else {
+      renderLobby();
+      openView("lobby");
+    }
+  } catch (e) { toast(e.message, true); }
+}
+
+async function refreshRoom() {
+  if (!state.room) return;
+  try {
+    state.room = await api(`/api/v1/rooms/${state.room.room_code}`);
+    renderLobby();
+    if (state.room.status === "PLAYING") {
+      await refreshGame();
+      openView("game");
+    }
+  } catch (e) { toast(e.message, true); }
+}
+
+async function leaveRoom() {
+  const code = state.room?.room_code || state.game?.room_code;
+  disconnectWs();
+  if (code) { try { await api(`/api/v1/rooms/${code}/leave`, { method: "POST" }); } catch {} }
+  state.room = null; state.game = null;
+  openView("home");
+}
+
+function inviteUrl() {
+  return `${location.origin}/?room=${state.room.room_code}`;
+}
+
+function copyInviteLink() {
+  navigator.clipboard?.writeText(inviteUrl());
+  toast("Invite link copied! Share it with friends.");
+}
+
+function shareWhatsApp() {
+  const txt = encodeURIComponent(`Join my CHII BHAI Court Piece room! 🃏\nRoom Code: ${state.room.room_code}\nClick to play: ${inviteUrl()}`);
+  window.open(`https://wa.me/?text=${txt}`, "_blank");
+}
+
+function renderLobby() {
+  const r = state.room;
+  if (!r) return;
+  const isHost = r.host_user_id === state.user?.id;
+  const me = r.players.find(p => p.user_id === state.user?.id);
+  document.getElementById("lobby-code").textContent = r.room_code;
+  document.getElementById("lobby-meta").textContent = `Host: ${r.host_name} • ${r.player_count}/4 players • ${r.available_slots} open`;
+  document.getElementById("lobby-status-badge").innerHTML = r.teams_locked
+    ? `<span class="badge badge-locked">🔒 LOCKED</span>`
+    : `<span class="badge badge-ok">OPEN</span>`;
+
+  const makeTeam = (team, title, seats) => {
+    const cls = team === "A" ? "team-a" : "team-b";
+    const col = team === "A" ? "var(--team-a)" : "var(--team-b)";
+    const hasEmpty = seats.some(s => !r.players.some(p => p.player_seat === s));
+    let html = `<div class="team-card ${cls}">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <strong style="color:${col};">${title} (Seats ${seats.map(x=>x+1).join(" & ")})</strong>
+        ${isHost && hasEmpty && !r.teams_locked ? `<button class="btn-outline btn-sm" onclick="addBot('${team}')">+ Add Bot</button>` : ""}
+      </div>`;
+    seats.forEach(s => {
+      const p = r.players.find(x => x.player_seat === s);
+      if (p) {
+        const init = (p.display_name || "P").slice(0,1).toUpperCase();
+        html += `<div class="seat-row">
+          <div style="display:flex;align-items:center;gap:10px;">
+            <div class="avatar" style="border-color:${col};">${p.is_bot ? "🤖" : init}</div>
+            <div>
+              <div style="font-weight:700;font-size:14px;">${p.display_name}</div>
+              <div style="font-size:11px;color:var(--muted);">Seat ${s+1}${p.is_host ? " • Host" : ""}${p.is_bot ? " • Bot" : ""}</div>
+            </div>
+          </div>
+          ${p.ready_status ? `<span class="badge badge-ok">READY</span>` : `<span style="font-size:11px;color:var(--muted);">Waiting</span>`}
+        </div>`;
+      } else {
+        html += `<div class="seat-row seat-empty" onclick="${r.teams_locked ? "" : `switchTeam('${team}', ${s})`}">
+          + Tap to join Seat ${s+1} (${title})
+        </div>`;
+      }
+    });
+    return html + `</div>`;
+  };
+  document.getElementById("lobby-teams").innerHTML =
+    makeTeam("A", "TEAM A", [0, 2]) + makeTeam("B", "TEAM B", [1, 3]);
+
+  const canStart = r.player_count === 4 && r.team_a.length === 2 && r.team_b.length === 2;
+  document.getElementById("lobby-actions").innerHTML = isHost
+    ? `<button class="btn-gold" ${canStart ? "" : "disabled"} onclick="startGame()">${canStart ? "▶ Start Game & Lock Teams" : "Need 4 Players (2 vs 2)"}</button>`
+    : `<button class="btn-outline" onclick="toggleReady(${!(me?.ready_status)})">${me?.ready_status ? "Ready ✓" : "Mark Ready"}</button>`;
+}
+
+async function switchTeam(team, seat) {
+  try {
+    state.room = await api(`/api/v1/rooms/${state.room.room_code}/team`, {
+      method: "PUT", body: JSON.stringify({ team, preferred_seat: seat }),
+    });
+    renderLobby();
+  } catch (e) { toast(e.message, true); }
+}
+
+async function addBot(team) {
+  try {
+    state.room = await api(`/api/v1/rooms/${state.room.room_code}/add-bot`, {
+      method: "POST", body: JSON.stringify({ team, difficulty: state.botDiff || "MEDIUM" }),
+    });
+    renderLobby();
+  } catch (e) { toast(e.message, true); }
+}
+
+async function toggleReady(ready) {
+  try {
+    state.room = await api(`/api/v1/rooms/${state.room.room_code}/ready`, {
+      method: "POST", body: JSON.stringify({ ready }),
+    });
+    renderLobby();
+  } catch (e) { toast(e.message, true); }
+}
+
+async function startGame() {
+  try {
+    const res = await api(`/api/v1/rooms/${state.room.room_code}/start`, { method: "POST" });
+    state.game = res.game_state;
+    renderGame();
+    openView("game");
+  } catch (e) { toast(e.message, true); }
+}
+
+/* Gameplay */
+async function refreshGame() {
+  const code = state.room?.room_code || state.game?.room_code;
+  if (!code) return;
+  try {
+    state.game = await api(`/api/v1/rooms/${code}/game`);
+    if (state.game.session_status === "COMPLETED") {
+      renderFinal();
+      openView("final");
+    } else if (state.game.game.phase === "ROUND_COMPLETE") {
+      renderRoundResult();
+      openView("round-result");
+    } else {
+      renderGame();
+    }
+  } catch (e) { toast(e.message, true); }
+}
+
+function cardHtml(card, cls = "", onclick = "") {
+  const red = SUIT_RED[card.suit] ? "red" : "";
+  return `<div class="pcard ${red} ${cls}" ${onclick ? `onclick="${onclick}"` : ""}>
+    <div class="crank">${card.rank}</div>
+    <div class="csym-big">${card.symbol || SUIT_SYM[card.suit]}</div>
+    <div class="csym-sm">${card.symbol || SUIT_SYM[card.suit]}</div>
+  </div>`;
+}
+
+function renderGame() {
+  const gs = state.game;
+  if (!gs) return;
+  const g = gs.game;
+  const mySeat = g.my_seat ?? 0;
+
+  document.getElementById("tb-team-a").textContent = `A: ${g.team_a_tricks} (R:${gs.team_a_rounds_won})`;
+  document.getElementById("tb-team-b").textContent = `B: ${g.team_b_tricks} (R:${gs.team_b_rounds_won})`;
+  const ts = document.getElementById("tb-trump");
+  ts.textContent = g.trump_suit ? SUIT_SYM[g.trump_suit] : "–";
+  ts.style.color = SUIT_RED[g.trump_suit] ? "var(--card-red)" : "#18221F";
+  document.getElementById("round-meta").textContent = `R${g.round_number} • ${g.tricks_remaining} left`;
+
+  const renderSeat = (id, offset, role) => {
+    const seat = (mySeat + offset) % 4;
+    const p = gs.players.find(x => x.player_seat === seat);
+    const el = document.getElementById(id);
+    if (!p) { el.innerHTML = ""; return; }
+    const isTurn = (g.phase === "TRUMP_SELECTION" ? g.trump_selector_seat : g.current_turn_seat) === seat;
+    el.className = `seat-badge ${id} ${isTurn ? "turn" : ""}`;
+    const col = p.team === "A" ? "var(--team-a)" : "var(--team-b)";
+    el.innerHTML = `<div class="mini-back">${g.hand_counts[String(seat)] ?? 0}</div>
+      <div>
+        <div style="font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:85px;">${p.display_name}</div>
+        <div style="font-size:9px;color:${col};font-weight:800;">${role} • ${p.team}${p.is_bot || p.bot_substituted ? " 🤖" : ""}</div>
+      </div>`;
+  };
+  renderSeat("seat-top", 2, "PARTNER");
+  renderSeat("seat-left", 1, "OPP");
+  renderSeat("seat-right", 3, "OPP");
+
+  const tc = document.getElementById("trick-center");
+  if (!g.current_trick.length) {
+    tc.innerHTML = `<div><div style="color:var(--gold);font-weight:800;font-size:13px;">${g.phase === "TRUMP_SELECTION" ? "Choosing Trump..." : "Trick " + (g.tricks_played + 1)}</div>
+      <div style="font-size:11px;color:var(--muted);">${g.current_turn_seat === mySeat && g.phase === "PLAYING" ? "Your lead!" : ""}</div></div>`;
+  } else {
+    tc.innerHTML = g.current_trick.map(pc => {
+      const off = (pc.seat - mySeat + 4) % 4;
+      const tr = pc.card.suit === g.trump_suit ? "trump" : "";
+      return `<div class="trick-slot slot-${off}">${cardHtml(pc.card, "mini " + tr)}</div>`;
+    }).join("");
+  }
+
+  const isMyTrump = g.phase === "TRUMP_SELECTION" && g.trump_selector_seat === mySeat;
+  const isMyTurn = g.phase === "PLAYING" && g.current_turn_seat === mySeat;
+
+  const ov = document.getElementById("trump-overlay");
+  if (isMyTrump) {
+    ov.classList.remove("hidden");
+    document.getElementById("trump-buttons").innerHTML = ["SPADES","HEARTS","DIAMONDS","CLUBS"].map(s => {
+      const ok = g.available_trump_suits.includes(s);
+      const col = SUIT_RED[s] ? "color:var(--card-red);" : "color:#18221F;";
+      return `<button class="suit-btn" style="${ok ? col : ""}" ${ok ? "" : "disabled"} onclick="selectTrump('${s}')">${SUIT_SYM[s]}</button>`;
+    }).join("");
+  } else {
+    ov.classList.add("hidden");
+  }
+
+  document.getElementById("turn-banner").textContent = isMyTrump
+    ? "Choose Trump from your 5 cards!"
+    : isMyTurn
+      ? "YOUR TURN — Tap a bright card to play"
+      : `Waiting for Seat ${g.current_turn_seat + 1}...`;
+
+  document.getElementById("my-hand").innerHTML = g.my_hand.map(c => {
+    const legal = isMyTurn && g.legal_card_codes.includes(c.code);
+    const cls = `${c.suit === g.trump_suit ? "trump" : ""} ${!isMyTurn ? "" : legal ? "legal" : "illegal"}`;
+    return cardHtml(c, cls, legal ? `playCard('${c.code}')` : "");
+  }).join("");
+}
+
+async function selectTrump(suit) {
+  try {
+    const res = await api(`/api/v1/rooms/${state.game.room_code}/trump`, {
+      method: "POST", body: JSON.stringify({ suit }),
+    });
+    state.game = res.game_state;
+    renderGame();
+  } catch (e) { toast(e.message, true); }
+}
+
+async function playCard(code) {
+  if (state.busyPlay) return;
+  state.busyPlay = true;
+  try {
+    const res = await api(`/api/v1/rooms/${state.game.room_code}/play-card`, {
+      method: "POST",
+      body: JSON.stringify({ card_code: code, expected_move_sequence: state.game.game.move_sequence }),
+    });
+    state.game = res.game_state;
+    if (state.game.game.phase === "ROUND_COMPLETE") {
+      renderRoundResult(); openView("round-result");
+    } else renderGame();
+  } catch (e) {
+    toast(e.message, true);
+    refreshGame();
+  } finally { state.busyPlay = false; }
+}
+
+function renderRoundResult() {
+  const gs = state.game;
+  const g = gs.game;
+  const w = g.winning_team || "A";
+  document.getElementById("rr-title").textContent = `ROUND ${g.round_number} COMPLETE`;
+  const wEl = document.getElementById("rr-winner");
+  wEl.textContent = `TEAM ${w} WINS!`;
+  wEl.style.color = w === "A" ? "var(--team-a)" : "var(--team-b)";
+  document.getElementById("rr-scores").innerHTML = `
+    <div style="display:flex;justify-content:space-between;"><span style="color:var(--team-a);font-weight:700;">Team A Tricks</span><strong>${g.team_a_tricks}</strong></div>
+    <div style="display:flex;justify-content:space-between;"><span style="color:var(--team-b);font-weight:700;">Team B Tricks</span><strong>${g.team_b_tricks}</strong></div>
+    <hr style="border-color:rgba(228,189,112,0.25);" />
+    <div style="display:flex;justify-content:space-between;"><span style="color:var(--team-a);font-weight:700;">Total Team A</span><strong>${gs.team_a_rounds_won} rounds (${gs.team_a_total_tricks} tricks)</strong></div>
+    <div style="display:flex;justify-content:space-between;"><span style="color:var(--team-b);font-weight:700;">Total Team B</span><strong>${gs.team_b_rounds_won} rounds (${gs.team_b_total_tricks} tricks)</strong></div>`;
+  const v = gs.voting;
+  document.getElementById("rr-votes").textContent = v
+    ? `Votes — Continue: ${v.continue_count} • End: ${v.end_count} (of ${v.eligible_voters} humans)`
+    : "";
+}
+
+async function castVote(decision) {
+  try {
+    const res = await api(`/api/v1/rooms/${state.game.room_code}/round-vote`, {
+      method: "POST", body: JSON.stringify({ decision }),
+    });
+    state.game = res.game_state;
+    if (res.summary) state.finalSummary = res.summary;
+    if (res.voting.outcome === "END") {
+      renderFinal(); openView("final");
+    } else if (res.voting.outcome === "CONTINUE") {
+      renderGame(); openView("game");
+    } else {
+      toast(`Vote recorded (${decision}). Waiting for other players...`);
+      renderRoundResult();
+    }
+  } catch (e) { toast(e.message, true); }
+}
+
+async function confirmEnd() {
+  const isHost = state.room && state.room.host_user_id === state.user?.id;
+  if (!confirm("End this game session? Teams will unlock after the session ends.")) return;
+  if (isHost) {
+    try {
+      const res = await api(`/api/v1/rooms/${state.game.room_code}/end-session`, { method: "POST" });
+      state.finalSummary = res.summary;
+      renderFinal(); openView("final");
+    } catch (e) { toast(e.message, true); }
+  } else {
+    castVote("END");
+  }
+}
+
+function renderFinal() {
+  const s = state.finalSummary || state.game;
+  if (!s) return;
+  const w = s.winning_team || (s.team_a_rounds_won > s.team_b_rounds_won ? "A" : s.team_b_rounds_won > s.team_a_rounds_won ? "B" : null);
+  document.getElementById("fr-winner").textContent = w ? `TEAM ${w} CHAMPION!` : "IT'S A TIE!";
+  document.getElementById("fr-scores").innerHTML = `
+    <div style="display:flex;justify-content:space-between;"><span>Rounds Played</span><strong>${s.rounds_played ?? (s.rounds_history?.length || 0)}</strong></div>
+    <div style="display:flex;justify-content:space-between;"><span style="color:var(--team-a);">Team A Rounds</span><strong>${s.team_a_rounds_won}</strong></div>
+    <div style="display:flex;justify-content:space-between;"><span style="color:var(--team-b);">Team B Rounds</span><strong>${s.team_b_rounds_won}</strong></div>
+    <div style="display:flex;justify-content:space-between;"><span>Team A Tricks</span><strong>${s.team_a_total_tricks}</strong></div>
+    <div style="display:flex;justify-content:space-between;"><span>Team B Tricks</span><strong>${s.team_b_total_tricks}</strong></div>`;
+  api("/api/v1/users/me").then(renderProfile).catch(() => {});
+}
+
+async function returnToLobby() {
+  if (state.room) { await refreshRoom(); openView("lobby"); }
+  else openView("home");
+}
+
+/* History & Leaderboard */
+async function loadHistory() {
+  try {
+    const res = await api("/api/v1/users/me/history");
+    document.getElementById("history-list").innerHTML = res.items.length
+      ? res.items.map(i => `<div class="card-panel" style="display:flex;justify-content:space-between;align-items:center;">
+          <div>
+            <div style="font-weight:700;">Room ${i.room_code} • Team ${i.my_team||"-"}</div>
+            <div style="font-size:12px;color:var(--muted);">Rounds A ${i.team_a_rounds_won} – ${i.team_b_rounds_won} B • Tricks ${i.team_a_total_tricks}–${i.team_b_total_tricks}</div>
+          </div>
+          <strong style="color:${i.won===true?"var(--ok)":i.won===false?"var(--card-red)":"var(--gold)"};">${i.won===true?"WON":i.won===false?"LOST":i.status}</strong>
+        </div>`).join("")
+      : `<div class="card-panel" style="text-align:center;color:var(--muted);">No matches yet!</div>`;
+  } catch (e) { toast(e.message, true); }
+}
+
+async function loadLeaderboard() {
+  try {
+    const res = await api("/api/v1/leaderboard");
+    document.getElementById("leaderboard-list").innerHTML = res.entries.length
+      ? res.entries.map(e => `<div class="card-panel" style="display:flex;justify-content:space-between;align-items:center;">
+          <div style="display:flex;align-items:center;gap:10px;">
+            <strong style="color:var(--gold);width:28px;">#${e.rank}</strong>
+            <div>
+              <div style="font-weight:700;">${e.display_name}</div>
+              <div style="font-size:11px;color:var(--muted);">${e.games_won}W/${e.games_played}G • ${e.rounds_won} rounds • ${e.tricks_won} tricks</div>
+            </div>
+          </div>
+          <strong style="color:var(--gold);">${Math.round(e.win_percentage)}%</strong>
+        </div>`).join("")
+      : `<div class="card-panel" style="text-align:center;color:var(--muted);">No ranked players yet!</div>`;
+  } catch (e) { toast(e.message, true); }
+}
+
+/* WebSocket */
+function connectWs(roomCode) {
+  disconnectWs();
+  if (!state.accessToken) return;
+  const proto = location.protocol === "https:" ? "wss:" : "ws:";
+  const url = `${proto}//${location.host}/ws/rooms/${roomCode.toUpperCase()}?token=${encodeURIComponent(state.accessToken)}`;
+  const ws = new WebSocket(url);
+  state.ws = ws;
+  ws.onmessage = (ev) => {
+    try {
+      const msg = JSON.parse(ev.data);
+      const evt = msg.event;
+      const d = msg.data || {};
+      if (["player_joined","player_left","team_changed","player_ready","bot_added"].includes(evt)) {
+        if (d.room) { state.room = d.room; renderLobby(); } else refreshRoom();
+      } else if (evt === "game_started") {
+        refreshGame().then(() => openView("game"));
+      } else if (evt === "game_state_sync") {
+        state.game = d;
+        if (d.session_status === "COMPLETED") { renderFinal(); openView("final"); }
+        else if (d.game.phase === "ROUND_COMPLETE") { renderRoundResult(); openView("round-result"); }
+        else { renderGame(); openView("game"); }
+      } else if (evt === "voting_updated") {
+        refreshGame();
+      } else if (evt === "session_completed") {
+        if (d.rounds_played !== undefined) state.finalSummary = d;
+        renderFinal(); openView("final");
+      } else if (evt === "quick_reaction" || evt === "quick_chat") {
+        const b = document.getElementById("floating-bubble");
+        b.textContent = `${d.display_name}: ${d.emoji || d.message}`;
+        b.classList.remove("hidden");
+        clearTimeout(window._bt);
+        window._bt = setTimeout(() => b.classList.add("hidden"), 2600);
+      } else if (evt === "bot_activated") {
+        toast("AI Bot took over a disconnected seat.");
+        refreshGame();
+      }
+    } catch {}
+  };
+  ws.onclose = () => {
+    if (state.ws === ws && state.room) {
+      setTimeout(() => { if (state.ws === ws && state.room) connectWs(state.room.room_code); }, 3000);
+    }
+  };
+}
+
+function disconnectWs() {
+  if (state.ws) { const old = state.ws; state.ws = null; try { old.close(); } catch {} }
+}
+
+function sendReaction(emoji) {
+  if (state.ws && state.ws.readyState === 1) state.ws.send(JSON.stringify({ type: "reaction", emoji }));
+}
+function sendChat(message) {
+  if (state.ws && state.ws.readyState === 1) state.ws.send(JSON.stringify({ type: "chat", message }));
+}
+
+/* Boot */
+(async function boot() {
+  if (state.accessToken) await enterApp();
+  else showLogin();
+})();
+</script>
+</body>
+</html>

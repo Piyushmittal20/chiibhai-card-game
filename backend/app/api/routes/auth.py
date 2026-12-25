@@ -8,6 +8,7 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
 from app.api.deps import get_current_user, get_google_verifier
+from app.core.config import get_settings
 from app.core.rate_limit import limit_auth
 from app.core.security import AuthenticationError, GoogleVerifierFn
 from app.database.database import get_db
@@ -26,6 +27,17 @@ from app.services.auth_service import (
 )
 
 router = APIRouter(prefix="/auth", tags=["Authentication"])
+
+
+@router.get("/config", summary="Public Google OAuth client configuration")
+def get_auth_config() -> dict:
+    """Return the public Google Web Client ID (never secrets) for web/mobile clients."""
+    client_id = get_settings().google_web_client_id.strip()
+    configured = bool(client_id and not client_id.startswith("YOUR_GOOGLE_WEB_CLIENT_ID"))
+    return {
+        "google_web_client_id": client_id if configured else "",
+        "configured": configured,
+    }
 
 
 @router.post(

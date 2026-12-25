@@ -59,3 +59,14 @@ def test_protected_endpoint_requires_bearer_token(client):
     me = client.get("/api/v1/users/me", headers=auth_headers(tokens["access_token"]))
     assert me.status_code == 200
     assert me.json()["email"] == "carol@example.com"
+
+
+def test_public_auth_config_and_web_app(client):
+    cfg = client.get("/api/v1/auth/config")
+    assert cfg.status_code == 200
+    assert cfg.json()["configured"] is True
+    assert "google_web_client_id" in cfg.json()
+
+    page = client.get("/")
+    assert page.status_code == 200
+    assert "CHII BHAI" in page.text

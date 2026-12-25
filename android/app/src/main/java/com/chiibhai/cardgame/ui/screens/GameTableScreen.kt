@@ -47,11 +47,34 @@ fun GameTableScreen(
     val isLandscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
     var showReactions by remember { mutableStateOf(false) }
     var showQuickChat by remember { mutableStateOf(false) }
+    var lastShownTrickNum by remember { mutableIntStateOf(0) }
+    var heldTrick by remember { mutableStateOf<com.chiibhai.cardgame.data.CompletedTrickDto?>(null) }
 
     LaunchedEffect(roomCode) { onRefresh() }
 
-    LaunchedEffect(gs?.game?.phase) {
-        if (gs?.game?.phase == "ROUND_COMPLETE") {
+    LaunchedEffect(gs?.game?.tricksPlayed) {
+        if ((gs?.game?.tricksPlayed ?: 0) == 0) {
+            lastShownTrickNum = 0
+            heldTrick = null
+        }
+    }
+
+    // Hold all 4 cards of a completed trick on screen for 1.5 seconds
+    LaunchedEffect(gs?.game?.lastCompletedTrick?.trickNumber) {
+        val lt = gs?.game?.lastCompletedTrick ?: return@LaunchedEffect
+        if (lt.trickNumber > lastShownTrickNum) {
+            lastShownTrickNum = lt.trickNumber
+            heldTrick = lt
+            kotlinx.coroutines.delay(1500L)
+            heldTrick = null
+            if (gs.game.phase == "ROUND_COMPLETE") {
+                onRoundComplete()
+            }
+        }
+    }
+
+    LaunchedEffect(gs?.game?.phase, heldTrick) {
+        if (gs?.game?.phase == "ROUND_COMPLETE" && heldTrick == null) {
             onRoundComplete()
         }
     }
@@ -79,8 +102,9 @@ fun GameTableScreen(
         val rightOpp = playerAtOffset(3)  // Right opponent
         val me = playerAtOffset(0)        // Bottom (Current player)
 
-        val isMyTrumpTurn = gs.game.phase == "TRUMP_SELECTION" && gs.game.trumpSelectorSeat == mySeat
-        val isMyPlayTurn = gs.game.phase == "PLAYING" && gs.game.currentTurnSeat == mySeat
+        val isHoldingTrick = heldTrick != null
+        val isMyTrumpTurn = !isHoldingTrick && gs.game.phase == "TRUMP_SELECTION" && gs.game.trumpSelectorSeat == mySeat
+        val isMyPlayTurn = !isHoldingTrick && gs.game.phase == "PLAYING" && gs.game.currentTurnSeat == mySeat
 
         Column(
             modifier = Modifier
@@ -166,7 +190,7 @@ fun GameTableScreen(
                     border = BorderStroke(1.5.dp, Gold.copy(alpha = 0.35f))
                 ) {
                     Box(modifier = Modifier.fillMaxSize()) {
-                        val trick = gs.game.currentTrick
+                        val trick = heldTrick?.cards ?: gs.game.currentTrick
                         if (trick.isEmpty()) {
                             Column(modifier = Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally) {
                                 Text(
@@ -195,6 +219,7 @@ fun GameTableScreen(
                                     card = pc.card,
                                     width = 50.dp,
                                     height = 70.dp,
+                                    isWinner = heldTrick?.winningSeat == pc.seat,
                                     isTrump = pc.card.suit == gs.game.trumpSuit,
                                     modifier = Modifier.align(align).padding(6.dp)
                                 )

@@ -68,13 +68,21 @@ async def _broadcast_private_states(room_code: str) -> None:
         db.close()
 
 
-async def _drive_bot_turns_async(room_code: str, delay_override: float | None = None) -> List[Dict[str, Any]]:
+async def _drive_bot_turns_async(
+    room_code: str,
+    delay_override: float | None = None,
+    initial_pause: float = 0.0,
+) -> List[Dict[str, Any]]:
     """
     Advance consecutive AI bot turns safely under the room lock.
     Sends real-time public events + private per-player state snapshots after each move.
     """
     settings = get_settings()
     delay = settings.bot_move_delay_seconds if delay_override is None else delay_override
+    # Hold completed 4-card tricks visibly for 1.5s in live play (keep 0 in pytest)
+    trick_pause = 1.5 if delay > 0 else 0.0
+    if initial_pause > 0 and delay > 0:
+        await asyncio.sleep(initial_pause)
     bot_events: List[Dict[str, Any]] = []
 
     for _ in range(60):
@@ -131,6 +139,10 @@ async def _drive_bot_turns_async(room_code: str, delay_override: float | None = 
                 )
 
         await _broadcast_private_states(room_code)
+
+        # Keep the 4th card visible for 1.5s before the next trick begins
+        if step["action"] != "trump_selected" and step["result"].get("trick_completed") and trick_pause > 0:
+            await asyncio.sleep(trick_pause)
 
     return bot_events
 
@@ -295,7 +307,8 @@ async def api_play_card(
     await _broadcast_private_states(code)
 
     if not result.get("round_completed"):
-        asyncio.create_task(_drive_bot_turns_async(code))
+        pause = 1.5 if result.get("trick_completed") else 0.0
+        asyncio.create_task(_drive_bot_turns_async(code, initial_pause=pause))
 
     return GameActionResponse(event=result, game_state=view)
 

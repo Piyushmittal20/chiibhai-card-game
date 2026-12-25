@@ -190,6 +190,7 @@
     .pcard.mini { width: 46px; height: 66px; padding: 3px; }
     .pcard.red { color: var(--card-red); }
     .pcard.trump { border-color: var(--gold); }
+    .pcard.winner { border: 2.5px solid var(--gold); box-shadow: 0 0 18px rgba(228,189,112,0.85); transform: scale(1.08); }
     .pcard.legal { cursor: pointer; box-shadow: 0 6px 14px rgba(228,189,112,0.35); }
     .pcard.legal:hover { transform: translateY(-10px); }
     .pcard.illegal { opacity: 0.42; filter: grayscale(0.35); }
@@ -515,6 +516,10 @@ const state = {
   pendingRoomCode: new URLSearchParams(location.search).get("room") || "",
   botDiff: "MEDIUM",
   busyPlay: false,
+  lastShownTrickNum: 0,
+  holdTrick: null,
+  holdTimer: null,
+  pendingGame: null,
 };
 
 function toast(msg, isErr = false) {
@@ -750,6 +755,8 @@ async function refreshRoom() {
 }
 
 async function leaveRoom() {
+  clearTrickHold();
+  state.lastShownTrickNum = 0;
   const code = state.room?.room_code || state.game?.room_code;
   disconnectWs();
   if (code) { try { await api(`/api/v1/rooms/${code}/leave`, { method: "POST" }); } catch {} }
@@ -858,21 +865,59 @@ async function startGame() {
   } catch (e) { toast(e.message, true); }
 }
 
+/* Helper: hold completed 4-card trick on table for 1.5s before next move/screen */
+function clearTrickHold() {
+  if (state.holdTimer) { clearTimeout(state.holdTimer); state.holdTimer = null; }
+  state.holdTrick = null;
+}
+
+function applyIncomingGame(gs, fromTrickAction = false) {
+  const g = gs.game;
+  const lt = g.last_completed_trick;
+  // Reset trick counter at start of a brand new round
+  if (g.tricks_played === 0) state.lastShownTrickNum = 0;
+
+  if (lt && lt.trick_number > state.lastShownTrickNum && (fromTrickAction || g.current_trick.length === 0)) {
+    state.lastShownTrickNum = lt.trick_number;
+    state.holdTrick = lt;
+    state.game = gs;
+    state.pendingGame = null;
+    if (state.holdTimer) clearTimeout(state.holdTimer);
+    renderGame();
+    openView("game");
+    state.holdTimer = setTimeout(() => {
+      state.holdTimer = null;
+      state.holdTrick = null;
+      const latest = state.pendingGame || state.game;
+      state.pendingGame = null;
+      if (!latest) return;
+      state.game = latest;
+      if (latest.session_status === "COMPLETED") { renderFinal(); openView("final"); }
+      else if (latest.game.phase === "ROUND_COMPLETE") { renderRoundResult(); openView("round-result"); }
+      else { renderGame(); openView("game"); }
+    }, 1500);
+    return;
+  }
+
+  // If currently holding the 4th card for 1.5s, queue the next state smoothly
+  if (state.holdTrick && state.holdTimer) {
+    state.pendingGame = gs;
+    return;
+  }
+
+  state.game = gs;
+  if (gs.session_status === "COMPLETED") { renderFinal(); openView("final"); }
+  else if (g.phase === "ROUND_COMPLETE") { renderRoundResult(); openView("round-result"); }
+  else { renderGame(); openView("game"); }
+}
+
 /* Gameplay */
 async function refreshGame() {
   const code = state.room?.room_code || state.game?.room_code;
   if (!code) return;
   try {
-    state.game = await api(`/api/v1/rooms/${code}/game`);
-    if (state.game.session_status === "COMPLETED") {
-      renderFinal();
-      openView("final");
-    } else if (state.game.game.phase === "ROUND_COMPLETE") {
-      renderRoundResult();
-      openView("round-result");
-    } else {
-      renderGame();
-    }
+    const gs = await api(`/api/v1/rooms/${code}/game`);
+    applyIncomingGame(gs, false);
   } catch (e) { toast(e.message, true); }
 }
 
@@ -917,19 +962,23 @@ function renderGame() {
   renderSeat("seat-right", 3, "OPP");
 
   const tc = document.getElementById("trick-center");
-  if (!g.current_trick.length) {
+  const held = state.holdTrick;
+  const shownCards = held ? held.cards : g.current_trick;
+  if (!shownCards.length) {
     tc.innerHTML = `<div><div style="color:var(--gold);font-weight:800;font-size:13px;">${g.phase === "TRUMP_SELECTION" ? "Choosing Trump..." : "Trick " + (g.tricks_played + 1)}</div>
       <div style="font-size:11px;color:var(--muted);">${g.current_turn_seat === mySeat && g.phase === "PLAYING" ? "Your lead!" : ""}</div></div>`;
   } else {
-    tc.innerHTML = g.current_trick.map(pc => {
+    tc.innerHTML = shownCards.map(pc => {
       const off = (pc.seat - mySeat + 4) % 4;
       const tr = pc.card.suit === g.trump_suit ? "trump" : "";
-      return `<div class="trick-slot slot-${off}">${cardHtml(pc.card, "mini " + tr)}</div>`;
+      const win = held && held.winning_seat === pc.seat ? "winner" : "";
+      return `<div class="trick-slot slot-${off}">${cardHtml(pc.card, "mini " + tr + " " + win)}</div>`;
     }).join("");
   }
 
-  const isMyTrump = g.phase === "TRUMP_SELECTION" && g.trump_selector_seat === mySeat;
-  const isMyTurn = g.phase === "PLAYING" && g.current_turn_seat === mySeat;
+  const isHolding = Boolean(held);
+  const isMyTrump = !isHolding && g.phase === "TRUMP_SELECTION" && g.trump_selector_seat === mySeat;
+  const isMyTurn = !isHolding && g.phase === "PLAYING" && g.current_turn_seat === mySeat;
 
   const ov = document.getElementById("trump-overlay");
   if (isMyTrump) {
@@ -943,11 +992,14 @@ function renderGame() {
     ov.classList.add("hidden");
   }
 
-  document.getElementById("turn-banner").textContent = isMyTrump
-    ? "Choose Trump from your 5 cards!"
-    : isMyTurn
-      ? "YOUR TURN — Tap a bright card to play"
-      : `Waiting for Seat ${g.current_turn_seat + 1}...`;
+  const winnerPlayer = held ? gs.players.find(p => p.player_seat === held.winning_seat) : null;
+  document.getElementById("turn-banner").textContent = held
+    ? `Trick won by ${winnerPlayer ? winnerPlayer.display_name : ("Seat " + (held.winning_seat + 1))} (Team ${held.winning_team})!`
+    : isMyTrump
+      ? "Choose Trump from your 5 cards!"
+      : isMyTurn
+        ? "YOUR TURN — Tap a bright card to play"
+        : `Waiting for Seat ${g.current_turn_seat + 1}...`;
 
   document.getElementById("my-hand").innerHTML = g.my_hand.map(c => {
     const legal = isMyTurn && g.legal_card_codes.includes(c.code);
@@ -967,17 +1019,14 @@ async function selectTrump(suit) {
 }
 
 async function playCard(code) {
-  if (state.busyPlay) return;
+  if (state.busyPlay || state.holdTrick) return;
   state.busyPlay = true;
   try {
     const res = await api(`/api/v1/rooms/${state.game.room_code}/play-card`, {
       method: "POST",
       body: JSON.stringify({ card_code: code, expected_move_sequence: state.game.game.move_sequence }),
     });
-    state.game = res.game_state;
-    if (state.game.game.phase === "ROUND_COMPLETE") {
-      renderRoundResult(); openView("round-result");
-    } else renderGame();
+    applyIncomingGame(res.game_state, true);
   } catch (e) {
     toast(e.message, true);
     refreshGame();
@@ -1014,6 +1063,7 @@ async function castVote(decision) {
     if (res.voting.outcome === "END") {
       renderFinal(); openView("final");
     } else if (res.voting.outcome === "CONTINUE") {
+      clearTrickHold(); state.lastShownTrickNum = 0;
       renderGame(); openView("game");
     } else {
       toast(`Vote recorded (${decision}). Waiting for other players...`);
@@ -1107,10 +1157,7 @@ function connectWs(roomCode) {
       } else if (evt === "game_started") {
         refreshGame().then(() => openView("game"));
       } else if (evt === "game_state_sync") {
-        state.game = d;
-        if (d.session_status === "COMPLETED") { renderFinal(); openView("final"); }
-        else if (d.game.phase === "ROUND_COMPLETE") { renderRoundResult(); openView("round-result"); }
-        else { renderGame(); openView("game"); }
+        applyIncomingGame(d, true);
       } else if (evt === "voting_updated") {
         refreshGame();
       } else if (evt === "session_completed") {

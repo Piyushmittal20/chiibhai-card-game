@@ -7,6 +7,7 @@ from typing import AsyncGenerator
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import HTMLResponse
 
 from app.api.routes import auth, games, rooms, stats, teams, users, ws
 from app.core.config import get_settings
@@ -75,3 +76,37 @@ def root() -> dict:
 @app.get("/health", tags=["Health"])
 def health_check() -> dict:
     return {"status": "healthy", "service": settings.app_name}
+
+
+@app.get("/privacy", response_class=HTMLResponse, tags=["Legal"], include_in_schema=False)
+def privacy_policy() -> str:
+    return """<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CHII BHAI – Privacy Policy</title>
+  <style>
+    body { font-family: system-ui, -apple-system, sans-serif; background: #062A22; color: #FFF9ED; margin: 0; padding: 32px 20px; line-height: 1.6; }
+    .card { max-width: 720px; margin: 0 auto; background: #0B392D; border: 1px solid #E4BD70; border-radius: 16px; padding: 28px; }
+    h1, h2 { color: #E4BD70; }
+    a { color: #E4BD70; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>CHII BHAI – Privacy Policy</h1>
+    <p><strong>Effective Date:</strong> December 25, 2026</p>
+    <p>CHII BHAI is a multiplayer Court Piece card game. We respect your privacy and collect only the minimum information required to let you play with friends.</p>
+    <h2>Information We Collect</h2>
+    <ul>
+      <li>Google account basic profile (Google subject ID, display name, email address, and profile photo URL) via Google Sign-In.</li>
+      <li>Gameplay statistics (games played, rounds won, tricks won, win percentage) and match history.</li>
+    </ul>
+    <h2>How We Use It</h2>
+    <p>Your information is used strictly for authentication, showing your player name and avatar at the game table, tracking scores/leaderboards, and maintaining your login session. We never sell or share your personal data with third parties or advertisers.</p>
+    <h2>Data Deletion &amp; Contact</h2>
+    <p>To request deletion of your account data, contact the developer email listed on the Google OAuth consent screen.</p>
+  </div>
+</body>
+</html>"""

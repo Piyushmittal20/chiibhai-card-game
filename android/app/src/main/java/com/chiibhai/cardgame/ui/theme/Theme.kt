@@ -43,46 +43,49 @@ private val ChiiBhaiDarkScheme = darkColorScheme(
 
 private val ChiiBhaiTypography = Typography(
     displaySmall = TextStyle(
-        fontFamily = FontFamily.Serif,
+        fontFamily = FontFamily.SansSerif,
         fontWeight = FontWeight.Bold,
-        fontSize = 34.sp,
-        letterSpacing = 2.sp,
+        fontSize = 32.sp,
+        letterSpacing = (-0.5).sp,
         color = Gold
     ),
     headlineMedium = TextStyle(
-        fontFamily = FontFamily.Serif,
-        fontWeight = FontWeight.Bold,
-        fontSize = 24.sp,
-        letterSpacing = 0.8.sp,
+        fontFamily = FontFamily.SansSerif,
+        fontWeight = FontWeight.SemiBold,
+        fontSize = 23.sp,
+        letterSpacing = (-0.3).sp,
         color = TextWhite
     ),
     titleLarge = TextStyle(
         fontFamily = FontFamily.SansSerif,
         fontWeight = FontWeight.SemiBold,
-        fontSize = 19.sp,
+        fontSize = 18.sp,
+        letterSpacing = (-0.15).sp,
         color = TextWhite
     ),
     titleMedium = TextStyle(
         fontFamily = FontFamily.SansSerif,
-        fontWeight = FontWeight.SemiBold,
-        fontSize = 16.sp,
+        fontWeight = FontWeight.Medium,
+        fontSize = 15.sp,
         color = TextWhite
     ),
     bodyLarge = TextStyle(
         fontFamily = FontFamily.SansSerif,
-        fontSize = 15.sp,
+        fontWeight = FontWeight.Normal,
+        fontSize = 14.sp,
         color = TextWhite
     ),
     bodyMedium = TextStyle(
         fontFamily = FontFamily.SansSerif,
+        fontWeight = FontWeight.Normal,
         fontSize = 13.sp,
         color = TextMuted
     ),
     labelLarge = TextStyle(
         fontFamily = FontFamily.SansSerif,
-        fontWeight = FontWeight.Bold,
+        fontWeight = FontWeight.SemiBold,
         fontSize = 14.sp,
-        letterSpacing = 0.5.sp
+        letterSpacing = 0.1.sp
     )
 )
 

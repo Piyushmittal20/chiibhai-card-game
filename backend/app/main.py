@@ -95,8 +95,9 @@ def privacy_policy() -> str:
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>CHII BHAI – Privacy Policy</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <style>
-    body { font-family: system-ui, -apple-system, sans-serif; background: #062A22; color: #FFF9ED; margin: 0; padding: 32px 20px; line-height: 1.6; }
+    body { font-family: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; -webkit-font-smoothing: antialiased; background: #062A22; color: #FFF9ED; margin: 0; padding: 32px 20px; line-height: 1.6; }
     .card { max-width: 720px; margin: 0 auto; background: #0B392D; border: 1px solid #E4BD70; border-radius: 16px; padding: 28px; }
     h1, h2 { color: #E4BD70; }
     a { color: #E4BD70; }

@@ -70,8 +70,9 @@ fun BrandLogo(compact: Boolean = false) {
                 text = "CHII BHAI",
                 style = MaterialTheme.typography.displaySmall,
                 color = Gold,
-                fontFamily = FontFamily.Serif,
-                letterSpacing = 3.sp
+                fontFamily = FontFamily.SansSerif,
+                fontWeight = FontWeight.Bold,
+                letterSpacing = 2.sp
             )
             Text(
                 text = "COURT PIECE • MULTIPLAYER",

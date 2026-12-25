@@ -55,11 +55,11 @@ fun HomeScreen(
                     Column {
                         Text(
                             "CHII BHAI",
-                            fontFamily = FontFamily.Serif,
+                            fontFamily = FontFamily.SansSerif,
                             fontWeight = FontWeight.Bold,
-                            fontSize = 22.sp,
+                            fontSize = 20.sp,
                             color = Gold,
-                            letterSpacing = 1.5.sp
+                            letterSpacing = 1.2.sp
                         )
                         Text("Court Piece • Online", color = TextMuted, fontSize = 11.sp)
                     }

@@ -97,7 +97,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    fun signInWithGoogle(activityContext: Context, onSuccess: () -> Unit) {
+    fun signInWithGoogle(activityContext: Context, onSuccess: (Boolean) -> Unit) {
         viewModelScope.launch {
             _ui.update { it.copy(isLoading = true, errorMessage = null) }
             when (val res = googleAuth.signIn(activityContext)) {
@@ -110,7 +110,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                         prefs.saveSession(tokens)
                         _ui.update { it.copy(isLoading = false, user = tokens.user) }
                         loadProfile()
-                        onSuccess()
+                        onSuccess(tokens.user.needsProfileSetup || tokens.user.displayName.isBlank())
                     } catch (e: Exception) {
                         _ui.update {
                             it.copy(
@@ -120,6 +120,37 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                         }
                     }
                 }
+            }
+        }
+    }
+
+    fun updateDisplayName(newName: String, onSaved: () -> Unit = {}) {
+        val cleaned = newName.trim().replace(Regex("\\s+"), " ")
+        if (cleaned.length < 2 || cleaned.length > 30) {
+            _ui.update { it.copy(errorMessage = "Please choose a name between 2 and 30 characters.") }
+            return
+        }
+        viewModelScope.launch {
+            _ui.update { it.copy(isLoading = true, errorMessage = null) }
+            try {
+                val prof = api().updateProfile(UpdateProfileRequest(cleaned))
+                val updatedUser = _ui.value.user?.copy(
+                    displayName = prof.displayName,
+                    profilePicture = null,
+                    needsProfileSetup = false
+                )
+                _ui.update {
+                    it.copy(
+                        isLoading = false,
+                        user = updatedUser,
+                        profile = prof,
+                        stats = prof.stats,
+                        infoMessage = "Display name saved!"
+                    )
+                }
+                onSaved()
+            } catch (e: Exception) {
+                _ui.update { it.copy(isLoading = false, errorMessage = e.message) }
             }
         }
     }

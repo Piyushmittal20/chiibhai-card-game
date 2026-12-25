@@ -25,6 +25,7 @@ class UserSummary(BaseModel):
     email: str
     display_name: str
     profile_picture: Optional[str] = None
+    needs_profile_setup: bool = False
     created_at: datetime
 
     model_config = {"from_attributes": True}

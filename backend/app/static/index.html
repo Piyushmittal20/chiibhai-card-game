@@ -257,6 +257,22 @@
       </div>
     </section>
 
+    <!-- CHOOSE PLAYER NAME SCREEN (Required after first Google Sign-In) -->
+    <section id="view-setup-name" class="hidden" style="margin:auto 0; padding:10px 0;">
+      <div class="logo-wrap">
+        <div class="logo-circle">♠</div>
+        <h1 class="brand">CHII BHAI</h1>
+        <div class="tagline">Pick Your Table Name</div>
+      </div>
+      <div class="card-panel" style="text-align:center;">
+        <p style="color:var(--muted); font-size:13px; margin:0 0 14px;">
+          We don't take your Google name or profile photo. Choose the nickname your friends will see at the card table!
+        </p>
+        <input id="setup-name-input" class="text-input" maxlength="30" placeholder="YOUR NICKNAME" style="letter-spacing:1px; text-transform:none; margin-bottom:14px;" />
+        <button class="btn-gold" onclick="saveChosenName('setup-name-input')">Save Name &amp; Enter Game</button>
+      </div>
+    </section>
+
     <!-- HOME SCREEN -->
     <section id="view-home" class="hidden">
       <div class="topbar">
@@ -455,7 +471,11 @@
       <div class="card-panel" style="text-align:center;">
         <div class="avatar" id="prof-avatar" style="width:72px; height:72px; margin:0 auto 10px; font-size:26px;">P</div>
         <div id="prof-name" style="font-size:20px; font-weight:800;">Player</div>
-        <div id="prof-email" style="font-size:13px; color:var(--muted); margin-bottom:14px;"></div>
+        <div id="prof-email" style="font-size:13px; color:var(--muted); margin-bottom:12px;"></div>
+        <div class="row" style="margin-bottom:14px;">
+          <input id="edit-name-input" class="select-input" maxlength="30" placeholder="Change nickname..." />
+          <button class="btn-gold btn-sm" onclick="saveChosenName('edit-name-input')">Save</button>
+        </div>
         <div id="prof-stats" style="text-align:left; font-size:14px; line-height:2;"></div>
         <button class="btn-red" style="margin-top:16px;" onclick="logout()">Log Out</button>
       </div>
@@ -589,7 +609,12 @@ async function enterApp() {
   try {
     const prof = await api("/api/v1/users/me");
     renderProfile(prof);
-    document.getElementById("home-user-btn").textContent = (prof.display_name || "Profile").split(" ")[0];
+    if (prof.needs_profile_setup || !(prof.display_name || "").trim()) {
+      document.getElementById("setup-name-input").value = "";
+      openView("setup-name");
+      return;
+    }
+    document.getElementById("home-user-btn").textContent = prof.display_name.split(" ")[0];
     if (state.pendingRoomCode) {
       const code = state.pendingRoomCode;
       state.pendingRoomCode = "";
@@ -604,16 +629,53 @@ async function enterApp() {
   }
 }
 
+async function saveChosenName(inputId) {
+  const input = document.getElementById(inputId);
+  const name = (input.value || "").trim().replace(/\s+/g, " ");
+  if (name.length < 2 || name.length > 30) {
+    return toast("Please choose a name between 2 and 30 characters.", true);
+  }
+  try {
+    const prof = await api("/api/v1/users/me/profile", {
+      method: "PUT",
+      body: JSON.stringify({ display_name: name }),
+    });
+    state.user = Object.assign({}, state.user || {}, {
+      display_name: prof.display_name,
+      profile_picture: null,
+      needs_profile_setup: false,
+    });
+    localStorage.setItem("cb_user", JSON.stringify(state.user));
+    renderProfile(prof);
+    document.getElementById("home-user-btn").textContent = prof.display_name.split(" ")[0];
+    toast("Name saved as " + prof.display_name + "!");
+    if (inputId === "setup-name-input") {
+      if (state.pendingRoomCode) {
+        const code = state.pendingRoomCode;
+        state.pendingRoomCode = "";
+        history.replaceState({}, "", location.pathname);
+        await joinRoom(code);
+      } else {
+        openView("home");
+      }
+    }
+  } catch (e) {
+    toast(e.message, true);
+  }
+}
+
 function renderProfile(p) {
   const st = p.stats || {};
   document.getElementById("hs-games").textContent = st.games_played || 0;
   document.getElementById("hs-rounds").textContent = st.rounds_won || 0;
   document.getElementById("hs-tricks").textContent = st.tricks_won || 0;
   document.getElementById("hs-win").textContent = Math.round(st.win_percentage || 0) + "%";
-  document.getElementById("prof-name").textContent = p.display_name;
+  const shown = (p.display_name || "").trim() || "Player";
+  document.getElementById("prof-name").textContent = shown;
   document.getElementById("prof-email").textContent = p.email;
+  document.getElementById("edit-name-input").value = (p.display_name || "").trim();
   const av = document.getElementById("prof-avatar");
-  av.innerHTML = p.profile_picture ? `<img src="${p.profile_picture}" alt="" />` : (p.display_name || "P")[0].toUpperCase();
+  av.textContent = shown[0].toUpperCase();
   document.getElementById("prof-stats").innerHTML = `
     <div style="display:flex;justify-content:space-between;"><span>Games Played</span><strong>${st.games_played||0}</strong></div>
     <div style="display:flex;justify-content:space-between;"><span>Games Won</span><strong>${st.games_won||0}</strong></div>

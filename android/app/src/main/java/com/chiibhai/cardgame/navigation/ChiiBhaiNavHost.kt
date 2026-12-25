@@ -23,7 +23,12 @@ fun ChiiBhaiNavHost(vm: AppViewModel = viewModel()) {
                 isCheckingSession = ui.isCheckingSession,
                 isLoggedIn = ui.user != null,
                 onNavigateHome = {
-                    navController.navigate(NavRoutes.HOME) {
+                    val dest = if (ui.user?.needsProfileSetup == true || ui.user?.displayName.isNullOrBlank()) {
+                        NavRoutes.CHOOSE_NAME
+                    } else {
+                        NavRoutes.HOME
+                    }
+                    navController.navigate(dest) {
                         popUpTo(NavRoutes.SPLASH) { inclusive = true }
                     }
                 },
@@ -40,9 +45,24 @@ fun ChiiBhaiNavHost(vm: AppViewModel = viewModel()) {
                 ui = ui,
                 onDismissError = vm::clearError,
                 onGoogleSignIn = { ctx ->
-                    vm.signInWithGoogle(ctx) {
-                        navController.navigate(NavRoutes.HOME) {
+                    vm.signInWithGoogle(ctx) { needsSetup ->
+                        val dest = if (needsSetup) NavRoutes.CHOOSE_NAME else NavRoutes.HOME
+                        navController.navigate(dest) {
                             popUpTo(NavRoutes.LOGIN) { inclusive = true }
+                        }
+                    }
+                }
+            )
+        }
+
+        composable(NavRoutes.CHOOSE_NAME) {
+            ChooseNameScreen(
+                ui = ui,
+                onDismissError = vm::clearError,
+                onSaveName = { chosen ->
+                    vm.updateDisplayName(chosen) {
+                        navController.navigate(NavRoutes.HOME) {
+                            popUpTo(NavRoutes.CHOOSE_NAME) { inclusive = true }
                         }
                     }
                 }

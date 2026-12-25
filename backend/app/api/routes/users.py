@@ -2,16 +2,18 @@
 
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.orm import Session
 
 from app.api.deps import get_current_user
 from app.database.database import get_db
+from app.models.room import RoomPlayer
 from app.models.user import User
 from app.schemas.player import (
     MatchHistoryResponse,
     PlayerProfileResponse,
     PlayerStatsResponse,
+    UpdateProfileRequest,
 )
 from app.services.statistics_service import build_stats_response, get_match_history
 
@@ -29,7 +31,41 @@ def get_profile(
         google_subject=current_user.google_subject,
         email=current_user.email,
         display_name=current_user.display_name,
-        profile_picture=current_user.profile_picture,
+        profile_picture=None,
+        needs_profile_setup=not bool((current_user.display_name or "").strip()),
+        created_at=current_user.created_at,
+        stats=stats,
+    )
+
+
+@router.put("/me/profile", response_model=PlayerProfileResponse, summary="Set or update player-chosen display name")
+def update_profile(
+    body: UpdateProfileRequest,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> PlayerProfileResponse:
+    cleaned = " ".join(body.display_name.strip().split())
+    if len(cleaned) < 2 or len(cleaned) > 30:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Display name must be between 2 and 30 characters.",
+        )
+    current_user.display_name = cleaned
+    current_user.profile_picture = None
+    # Keep active room seat labels in sync
+    db.query(RoomPlayer).filter(RoomPlayer.user_id == current_user.id).update(
+        {"display_name": cleaned, "profile_picture": None}
+    )
+    db.commit()
+    db.refresh(current_user)
+    stats = build_stats_response(db, current_user.id)
+    return PlayerProfileResponse(
+        id=current_user.id,
+        google_subject=current_user.google_subject,
+        email=current_user.email,
+        display_name=current_user.display_name,
+        profile_picture=None,
+        needs_profile_setup=False,
         created_at=current_user.created_at,
         stats=stats,
     )

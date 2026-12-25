@@ -9,13 +9,39 @@ def test_google_login_creates_user_and_persists_identity(client):
     first = login_user(client, "valid-token-alice-12345")
     assert first["is_new_user"] is True
     assert first["user"]["email"] == "alice@example.com"
+    # Must NOT pull Google's name or profile photo URL
+    assert first["user"]["display_name"] == ""
+    assert first["user"]["profile_picture"] is None
+    assert first["user"]["needs_profile_setup"] is True
     assert first["access_token"]
     assert first["refresh_token"]
 
-    # Second login with same Google account returns existing user
+    # Player chooses her own custom display name
+    upd = client.put(
+        "/api/v1/users/me/profile",
+        json={"display_name": "QueenOfSpades"},
+        headers=auth_headers(first["access_token"]),
+    )
+    assert upd.status_code == 200
+    assert upd.json()["display_name"] == "QueenOfSpades"
+    assert upd.json()["profile_picture"] is None
+    assert upd.json()["needs_profile_setup"] is False
+
+    # Short/blank name rejected
+    bad = client.put(
+        "/api/v1/users/me/profile",
+        json={"display_name": "A"},
+        headers=auth_headers(first["access_token"]),
+    )
+    assert bad.status_code == 422
+
+    # Second login with same Google account preserves chosen name & still ignores Google photo/name
     second = login_user(client, "valid-token-alice-12345")
     assert second["is_new_user"] is False
     assert second["user"]["id"] == first["user"]["id"]
+    assert second["user"]["display_name"] == "QueenOfSpades"
+    assert second["user"]["profile_picture"] is None
+    assert second["user"]["needs_profile_setup"] is False
 
 
 def test_invalid_and_unverified_google_tokens_rejected(client):

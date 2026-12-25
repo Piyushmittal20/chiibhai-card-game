@@ -21,6 +21,9 @@ interface ApiService {
     @GET("api/v1/users/me")
     suspend fun getProfile(): PlayerProfileDto
 
+    @PUT("api/v1/users/me/profile")
+    suspend fun updateProfile(@Body body: UpdateProfileRequest): PlayerProfileDto
+
     @GET("api/v1/users/me/stats")
     suspend fun getStats(): PlayerStatsDto
 

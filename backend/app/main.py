@@ -109,7 +109,8 @@ def privacy_policy() -> str:
     <p>CHII BHAI is a multiplayer Court Piece card game. We respect your privacy and collect only the minimum information required to let you play with friends.</p>
     <h2>Information We Collect</h2>
     <ul>
-      <li>Google account basic profile (Google subject ID, display name, email address, and profile photo URL) via Google Sign-In.</li>
+      <li>Google account identifier and email address solely for secure authentication. We do <strong>not</strong> pull or store your Google name or profile photo URL.</li>
+      <li>A custom player nickname that you choose yourself after signing in.</li>
       <li>Gameplay statistics (games played, rounds won, tricks won, win percentage) and match history.</li>
     </ul>
     <h2>How We Use It</h2>

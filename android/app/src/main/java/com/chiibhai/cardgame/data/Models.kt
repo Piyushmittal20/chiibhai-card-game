@@ -12,8 +12,11 @@ data class UserSummary(
     val email: String,
     @SerializedName("display_name") val displayName: String,
     @SerializedName("profile_picture") val profilePicture: String? = null,
+    @SerializedName("needs_profile_setup") val needsProfileSetup: Boolean = false,
     @SerializedName("created_at") val createdAt: String = ""
 )
+
+data class UpdateProfileRequest(@SerializedName("display_name") val displayName: String)
 
 data class AuthTokenResponse(
     @SerializedName("access_token") val accessToken: String,
@@ -40,6 +43,7 @@ data class PlayerProfileDto(
     val email: String,
     @SerializedName("display_name") val displayName: String,
     @SerializedName("profile_picture") val profilePicture: String? = null,
+    @SerializedName("needs_profile_setup") val needsProfileSetup: Boolean = false,
     @SerializedName("created_at") val createdAt: String = "",
     val stats: PlayerStatsDto
 )

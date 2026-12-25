@@ -154,8 +154,8 @@ def get_leaderboard(db: Session, limit: int = 50) -> List[LeaderboardEntry]:
         LeaderboardEntry(
             rank=idx + 1,
             user_id=user.id,
-            display_name=user.display_name,
-            profile_picture=user.profile_picture,
+            display_name=user.display_name or "Player",
+            profile_picture=None,
             games_played=stats.games_played,
             games_won=stats.games_won,
             rounds_won=stats.rounds_won,

@@ -40,6 +40,17 @@ def get_auth_config() -> dict:
     }
 
 
+def _user_summary(user: User) -> UserSummary:
+    return UserSummary(
+        id=user.id,
+        email=user.email,
+        display_name=user.display_name,
+        profile_picture=None,
+        needs_profile_setup=not bool((user.display_name or "").strip()),
+        created_at=user.created_at,
+    )
+
+
 @router.post(
     "/google",
     response_model=AuthTokenResponse,
@@ -64,7 +75,7 @@ def google_login(
         access_token=access,
         refresh_token=refresh,
         expires_in=expires_in,
-        user=UserSummary.model_validate(user),
+        user=_user_summary(user),
         is_new_user=is_new,
     )
 
@@ -92,7 +103,7 @@ def refresh_tokens(
         access_token=access,
         refresh_token=new_refresh,
         expires_in=expires_in,
-        user=UserSummary.model_validate(user),
+        user=_user_summary(user),
         is_new_user=False,
     )
 
@@ -109,4 +120,4 @@ def logout(
 
 @router.get("/me", response_model=UserSummary, summary="Get authenticated user")
 def get_me(current_user: User = Depends(get_current_user)) -> UserSummary:
-    return UserSummary.model_validate(current_user)
+    return _user_summary(current_user)

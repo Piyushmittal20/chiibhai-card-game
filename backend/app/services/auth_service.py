@@ -38,8 +38,6 @@ def authenticate_with_google(
     claims = verify_google_id_token(id_token_str, verifier=verifier)
     google_sub = claims["sub"]
     email = claims["email"]
-    name = claims["name"]
-    picture = claims["picture"]
 
     user = db.query(User).filter(User.google_subject == google_sub).first()
     is_new_user = False
@@ -50,20 +48,20 @@ def authenticate_with_google(
             raise AuthenticationError(
                 "An account with this email is already linked to a different Google identity."
             )
+        # Do NOT store Google's display name or profile photo URL — player chooses their own name.
         user = User(
             google_subject=google_sub,
             email=email,
-            display_name=name,
-            profile_picture=picture,
+            display_name="",
+            profile_picture=None,
         )
         db.add(user)
         db.flush()
         db.add(PlayerStatistics(user_id=user.id))
         is_new_user = True
     else:
-        user.display_name = name
-        if picture:
-            user.profile_picture = picture
+        # Never overwrite player-chosen display_name or pull Google profile photo.
+        user.profile_picture = None
         if user.statistics is None:
             db.add(PlayerStatistics(user_id=user.id))
 

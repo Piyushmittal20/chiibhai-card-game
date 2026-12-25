@@ -3,6 +3,7 @@ package com.chiibhai.cardgame.navigation
 object NavRoutes {
     const val SPLASH = "splash"
     const val LOGIN = "login"
+    const val CHOOSE_NAME = "choose_name"
     const val HOME = "home"
     const val PROFILE = "profile"
     const val CREATE_ROOM = "create_room"

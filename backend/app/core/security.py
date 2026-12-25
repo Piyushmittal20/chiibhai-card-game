@@ -132,6 +132,4 @@ def verify_google_id_token(
         "sub": str(claims["sub"]),
         "email": str(claims["email"]).lower().strip(),
         "email_verified": bool(claims.get("email_verified", False)),
-        "name": str(claims.get("name") or claims["email"].split("@")[0]).strip(),
-        "picture": str(claims.get("picture") or "").strip() or None,
     }

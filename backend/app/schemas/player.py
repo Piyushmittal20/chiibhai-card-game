@@ -5,7 +5,11 @@ from __future__ import annotations
 from datetime import datetime
 from typing import List, Optional
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
+
+
+class UpdateProfileRequest(BaseModel):
+    display_name: str = Field(..., min_length=2, max_length=30, description="Player-chosen display name")
 
 
 class PlayerStatsResponse(BaseModel):
@@ -23,6 +27,7 @@ class PlayerProfileResponse(BaseModel):
     email: str
     display_name: str
     profile_picture: Optional[str] = None
+    needs_profile_setup: bool = False
     created_at: datetime
     stats: PlayerStatsResponse
 

@@ -1,0 +1,61 @@
+"""Authentication, refresh token rotation, persistence, and logout tests."""
+
+from __future__ import annotations
+
+from tests.conftest import auth_headers, login_user
+
+
+def test_google_login_creates_user_and_persists_identity(client):
+    first = login_user(client, "valid-token-alice-12345")
+    assert first["is_new_user"] is True
+    assert first["user"]["email"] == "alice@example.com"
+    assert first["access_token"]
+    assert first["refresh_token"]
+
+    # Second login with same Google account returns existing user
+    second = login_user(client, "valid-token-alice-12345")
+    assert second["is_new_user"] is False
+    assert second["user"]["id"] == first["user"]["id"]
+
+
+def test_invalid_and_unverified_google_tokens_rejected(client):
+    r1 = client.post("/api/v1/auth/google", json={"id_token": "totally-invalid-token-xyz"})
+    assert r1.status_code == 401
+
+    r2 = client.post("/api/v1/auth/google", json={"id_token": "unverified-token-123456"})
+    assert r2.status_code == 401
+
+
+def test_refresh_token_rotation_and_logout(client):
+    tokens = login_user(client, "valid-token-bob-123456")
+    old_refresh = tokens["refresh_token"]
+
+    # Refresh issues a brand new pair
+    refreshed = client.post("/api/v1/auth/refresh", json={"refresh_token": old_refresh})
+    assert refreshed.status_code == 200
+    new_data = refreshed.json()
+    assert new_data["refresh_token"] != old_refresh
+
+    # Replaying old revoked refresh token fails
+    replay = client.post("/api/v1/auth/refresh", json={"refresh_token": old_refresh})
+    assert replay.status_code == 401
+
+    # Logout revokes current refresh token (after replay revoked all, re-login cleanly)
+    fresh = login_user(client, "valid-token-bob-123456")
+    logout_res = client.post(
+        "/api/v1/auth/logout",
+        json={"refresh_token": fresh["refresh_token"]},
+        headers=auth_headers(fresh["access_token"]),
+    )
+    assert logout_res.status_code == 200
+
+    after_logout = client.post("/api/v1/auth/refresh", json={"refresh_token": fresh["refresh_token"]})
+    assert after_logout.status_code == 401
+
+
+def test_protected_endpoint_requires_bearer_token(client):
+    assert client.get("/api/v1/auth/me").status_code == 401
+    tokens = login_user(client, "valid-token-carol-12345")
+    me = client.get("/api/v1/users/me", headers=auth_headers(tokens["access_token"]))
+    assert me.status_code == 200
+    assert me.json()["email"] == "carol@example.com"

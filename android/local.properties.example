@@ -1,0 +1,5 @@
+# Copy to local.properties (git-ignored) and set your machine-specific values.
+# sdk.dir=C\:\\Users\\YOUR_USER\\AppData\\Local\\Android\\Sdk
+CHII_BHAI_BASE_URL=http://10.0.2.2:8000/
+CHII_BHAI_WS_URL=ws://10.0.2.2:8000/
+GOOGLE_WEB_CLIENT_ID=YOUR_GOOGLE_WEB_CLIENT_ID.apps.googleusercontent.com

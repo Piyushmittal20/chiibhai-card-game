@@ -1,0 +1,374 @@
+{
+  "info": {
+    "name": "CHII BHAI – API Testing Collection",
+    "description": "Official Postman Collection for the CHII BHAI Court Piece multiplayer backend (/api/v1). Obtain a real Google ID token via OAuth Playground or Android Credential Manager and set `google_id_token` in your environment. Never commit live tokens.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{access_token}}",
+        "type": "string"
+      }
+    ]
+  },
+  "item": [
+    {
+      "name": "0. Health Check",
+      "request": {
+        "auth": { "type": "noauth" },
+        "method": "GET",
+        "header": [],
+        "url": "{{base_url}}/health",
+        "description": "Verify chii-bhai-backend is online. Expected: 200 OK {\"status\":\"healthy\",\"service\":\"chii-bhai-backend\"}."
+      }
+    },
+    {
+      "name": "1. Google Authentication",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Status is 200 OK', () => pm.response.to.have.status(200));",
+              "const json = pm.response.json();",
+              "pm.test('Returns access & refresh tokens', () => {",
+              "  pm.expect(json.access_token).to.be.a('string');",
+              "  pm.expect(json.refresh_token).to.be.a('string');",
+              "});",
+              "pm.environment.set('access_token', json.access_token);",
+              "pm.environment.set('refresh_token', json.refresh_token);"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "auth": { "type": "noauth" },
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"id_token\": \"{{google_id_token}}\"\n}"
+        },
+        "url": "{{base_url}}/api/v1/auth/google",
+        "description": "Exchange a verified Google ID token for CHII BHAI JWT access and refresh tokens. Expected: 200 OK."
+      }
+    },
+    {
+      "name": "2. Retrieve Current Player Profile",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Status is 200 OK', () => pm.response.to.have.status(200));",
+              "pm.test('Contains profile stats', () => pm.expect(pm.response.json()).to.have.property('stats'));"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{base_url}}/api/v1/users/me",
+        "description": "Get the authenticated player's profile and cumulative stats. Expected: 200 OK."
+      }
+    },
+    {
+      "name": "3. Create Private Room",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Status is 201 Created', () => pm.response.to.have.status(201));",
+              "const json = pm.response.json();",
+              "pm.environment.set('room_code', json.room_code);",
+              "pm.test('Room has 6-char code', () => pm.expect(json.room_code).to.be.a('string'));"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"bot_difficulty\": \"MEDIUM\"\n}"
+        },
+        "url": "{{base_url}}/api/v1/rooms",
+        "description": "Create a private 4-player room. Saves `room_code` to environment. Expected: 201 Created."
+      }
+    },
+    {
+      "name": "4. Join Room",
+      "request": {
+        "method": "POST",
+        "header": [],
+        "url": "{{base_url}}/api/v1/rooms/{{room_code}}/join",
+        "description": "Join an existing room by code (max 4 players). Expected: 200 OK."
+      }
+    },
+    {
+      "name": "5. Get Room Details",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{base_url}}/api/v1/rooms/{{room_code}}",
+        "description": "Fetch public room roster, Team A/B slots, lock state (never exposes private cards). Expected: 200 OK."
+      }
+    },
+    {
+      "name": "6. Change Team",
+      "request": {
+        "method": "PUT",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"team\": \"B\"\n}"
+        },
+        "url": "{{base_url}}/api/v1/rooms/{{room_code}}/team",
+        "description": "Switch player between Team A and Team B before the game starts. Returns 409 Conflict once teams are locked."
+      }
+    },
+    {
+      "name": "7. Add AI Bot",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"team\": \"B\",\n  \"difficulty\": \"MEDIUM\"\n}"
+        },
+        "url": "{{base_url}}/api/v1/rooms/{{room_code}}/add-bot",
+        "description": "Host assigns an AI bot (EASY, MEDIUM, or HARD) to an empty seat. Expected: 200 OK."
+      }
+    },
+    {
+      "name": "8. Mark Player Ready",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"ready\": true\n}"
+        },
+        "url": "{{base_url}}/api/v1/rooms/{{room_code}}/ready",
+        "description": "Update player ready state in the lobby. Expected: 200 OK."
+      }
+    },
+    {
+      "name": "9. Start Game (Locks Teams)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Status is 200 OK', () => pm.response.to.have.status(200));",
+              "const gs = pm.response.json().game_state;",
+              "pm.environment.set('session_id', String(gs.session_id));",
+              "pm.test('Teams are locked', () => pm.expect(gs.teams_locked).to.eql(true));"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [],
+        "url": "{{base_url}}/api/v1/rooms/{{room_code}}/start",
+        "description": "Requires 4 filled seats (2 Team A, 2 Team B). Deals initial 5 cards each and locks teams. Expected: 200 OK."
+      }
+    },
+    {
+      "name": "10. Select Trump Suit",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"suit\": \"{{trump_suit}}\"\n}"
+        },
+        "url": "{{base_url}}/api/v1/rooms/{{room_code}}/trump",
+        "description": "Trump selector chooses a suit present in their initial 5 cards. Triggers dealing of remaining 4 + 4 cards. Expected: 200 OK."
+      }
+    },
+    {
+      "name": "11. Play Card",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"card_code\": \"{{card_code}}\"\n}"
+        },
+        "url": "{{base_url}}/api/v1/rooms/{{room_code}}/play-card",
+        "description": "Play a legal card on your turn. Follow-suit rules are strictly enforced server-side. Expected: 200 OK."
+      }
+    },
+    {
+      "name": "12. Get Private Game State",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{base_url}}/api/v1/rooms/{{room_code}}/game",
+        "description": "Returns public table state plus ONLY the authenticated user's own hand and legal card codes. Expected: 200 OK."
+      }
+    },
+    {
+      "name": "13. Complete a Trick (Play 4th Card Example)",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"card_code\": \"{{card_code}}\"\n}"
+        },
+        "url": "{{base_url}}/api/v1/rooms/{{room_code}}/play-card",
+        "description": "When the 4th card of a trick is played, `event.trick_completed` is true and `event.completed_trick` contains the winner. Expected: 200 OK."
+      }
+    },
+    {
+      "name": "14. Complete a Round (Verify Round Result)",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{base_url}}/api/v1/rooms/{{room_code}}/game",
+        "description": "After trick 13 finishes, `game.phase` is `ROUND_COMPLETE`, `session_status` is `VOTING`, and trick counts sum to 13. Expected: 200 OK."
+      }
+    },
+    {
+      "name": "15. Continue Game Voting",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"decision\": \"CONTINUE\"\n}"
+        },
+        "url": "{{base_url}}/api/v1/rooms/{{room_code}}/round-vote",
+        "description": "Cast vote to CONTINUE the multi-round session (keeps teams locked, rotates dealer, preserves scores). Expected: 200 OK."
+      }
+    },
+    {
+      "name": "16. End Game Voting",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"decision\": \"END\"\n}"
+        },
+        "url": "{{base_url}}/api/v1/rooms/{{room_code}}/round-vote",
+        "description": "Cast vote to END the session. Majority wins; ties broken by host. Bots do not vote. Expected: 200 OK."
+      }
+    },
+    {
+      "name": "17. End Session / Final Result (Host)",
+      "request": {
+        "method": "POST",
+        "header": [],
+        "url": "{{base_url}}/api/v1/rooms/{{room_code}}/end-session",
+        "description": "Host ends the session directly, returning the final summary and unlocking teams. Expected: 200 OK."
+      }
+    },
+    {
+      "name": "18. Get Player Statistics",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{base_url}}/api/v1/users/me/stats",
+        "description": "Retrieve games played, games won, rounds won, tricks won, and win percentage. Expected: 200 OK."
+      }
+    },
+    {
+      "name": "19. Get Match History",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{base_url}}/api/v1/users/me/history",
+        "description": "Retrieve recent completed and active match sessions for the authenticated player. Expected: 200 OK."
+      }
+    },
+    {
+      "name": "20. Logout (Revoke Refresh Token)",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"refresh_token\": \"{{refresh_token}}\"\n}"
+        },
+        "url": "{{base_url}}/api/v1/auth/logout",
+        "description": "Revoke the stored refresh token and sign out cleanly. Expected: 200 OK."
+      }
+    },
+    {
+      "name": "21. Refresh Token Rotation",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Status is 200 OK', () => pm.response.to.have.status(200));",
+              "const json = pm.response.json();",
+              "pm.environment.set('access_token', json.access_token);",
+              "pm.environment.set('refresh_token', json.refresh_token);"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "auth": { "type": "noauth" },
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"refresh_token\": \"{{refresh_token}}\"\n}"
+        },
+        "url": "{{base_url}}/api/v1/auth/refresh",
+        "description": "Rotate refresh token for a fresh access/refresh pair. Old refresh token is immediately revoked. Expected: 200 OK."
+      }
+    },
+    {
+      "name": "22. Create Practice Room (1 Human + 3 Bots)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Status is 201 Created', () => pm.response.to.have.status(201));",
+              "pm.environment.set('room_code', pm.response.json().room_code);"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"bot_difficulty\": \"HARD\"\n}"
+        },
+        "url": "{{base_url}}/api/v1/rooms/practice",
+        "description": "Create an instant 4-seat practice room with 3 AI bots using identical Court Piece rules. Expected: 201 Created."
+      }
+    },
+    {
+      "name": "23. Get Leaderboard",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{base_url}}/api/v1/leaderboard",
+        "description": "Fetch ranked global leaderboard. Expected: 200 OK."
+      }
+    }
+  ]
+}

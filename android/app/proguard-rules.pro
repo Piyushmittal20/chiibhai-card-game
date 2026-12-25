@@ -1,0 +1,4 @@
+-keepattributes Signature
+-keepattributes *Annotation*
+-keep class com.chiibhai.cardgame.data.** { *; }
+-dontwarn okhttp3.**

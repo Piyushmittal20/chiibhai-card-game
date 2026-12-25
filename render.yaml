@@ -1,0 +1,27 @@
+# Render Blueprint for chii-bhai-backend (FastAPI + WebSockets + SQLite)
+services:
+  - type: web
+    name: chii-bhai-backend
+    runtime: python
+    rootDir: backend
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.7
+      - key: APP_NAME
+        value: chii-bhai-backend
+      - key: APP_ENV
+        value: production
+      - key: DEBUG
+        value: "false"
+      - key: DATABASE_URL
+        value: sqlite:///./chiibhai.db
+      - key: JWT_SECRET_KEY
+        generateValue: true
+      - key: GOOGLE_WEB_CLIENT_ID
+        sync: false
+      - key: CORS_ORIGINS
+        value: "*"
